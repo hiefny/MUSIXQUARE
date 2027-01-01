@@ -652,7 +652,6 @@ const el: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Κομμάτια που μετακινήθηκαν: {{count}}',
   'toast.preparing': 'Προετοιμασία: {{name}}',
   'toast.file_save_error': 'Σφάλμα αποθήκευσης αρχείου: {{name}}',
-  'toast.preparing_next': 'Προετοιμασία επόμενου κομματιού... ({{name}})',
   'toast.host_ended_connection': 'Ο οικοδεσπότης τερμάτισε τη σύνδεση',
   'toast.host_background_blocked':
     'Η συσκευή του οικοδεσπότη είναι στο παρασκήνιο\nΘα έχετε ξανά έλεγχο μόλις ο οικοδεσπότης ανοίξει την εφαρμογή',
@@ -742,14 +741,9 @@ const el: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Το δοκιμαστικό κομμάτι είναι έτοιμο',
   'transfer.demo_load_fail': 'Η φόρτωση της επίδειξης απέτυχε',
   'transfer.demo_loading_short': 'Φόρτωση δοκιμαστικού κομματιού...',
-  'transfer.file_requesting': 'Αίτημα αρχείου...',
-  'transfer.file_sending': 'Αποστολή αρχείου…',
   'transfer.file_wait': 'Αναμονή για το αρχείο...\nΠεριμένετε',
   // Remote file sharing (R2-backed transfer)
-  'share.remote.uploading': 'Αποστολή αρχείου...',
   'share.remote.upload_ready': 'Η απομακρυσμένη κοινοποίηση είναι έτοιμη',
-  'share.remote.waiting': 'Αναμονή για απομακρυσμένο αρχείο...',
-  'share.remote.downloading': 'Λήψη απομακρυσμένου αρχείου...',
   'share.remote.upload_failed': 'Η απομακρυσμένη κοινοποίηση αρχείου απέτυχε: {{msg}}',
   'share.remote.retry_message':
     'Τα απομακρυσμένα μέλη δεν ακούν αυτό το κομμάτι. Να γίνει νέα προσπάθεια;',
@@ -764,13 +758,11 @@ const el: Record<I18nKey, string> = {
   'share.remote.expired': 'Ο σύνδεσμος απομακρυσμένου αρχείου έληξε\nΣυνδεθείτε ξανά στο δωμάτιο',
   'share.remote.unavailable': 'Η απομακρυσμένη κοινοποίηση απέτυχε\nΔοκιμάστε ξανά σε λίγο',
   'transfer.preload_fail': 'Η προφορτωμένη αναπαραγωγή απέτυχε, γίνεται νέα φόρτωση',
-  'transfer.download_finishing': 'Ολοκλήρωση λήψης...',
-  'transfer.preparing_next': 'Προετοιμασία επόμενου κομματιού...',
   'transfer.preparation_delayed':
     'Η προετοιμασία καθυστερεί...\nΖητείται ανάκτηση από τον οικοδεσπότη',
-  'transfer.receiving': 'Λήψη...',
-  'transfer.check_conn_type': 'Έλεγχος τύπου σύνδεσης...',
-  'transfer.preparing_name': 'Προετοιμασία: {{name}}',
+  'transfer.waiting': 'Αναμονή για το κομμάτι...',
+  'transfer.receiving': 'Λήψη κομματιού...',
+  'transfer.sending': 'Αποστολή κομματιού...',
   'transfer.recovery_failed': 'Η ανάκτηση αρχείου απέτυχε\nΣυνδεθείτε ξανά στο δωμάτιο',
   'transfer.source_unreadable': 'Δεν είναι δυνατή η ανάγνωση του αρχείου για τα μέλη',
 

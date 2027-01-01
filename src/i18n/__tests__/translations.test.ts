@@ -878,8 +878,6 @@ describe('Translation key integrity', () => {
     expect(en['legal.content_html']).toContain(
       '<span data-legal-pro-storage>PRO rooms store on Cloudflare the session, member, playlist, playback, and upload state needed for operation. Original playlist files stay in private Cloudflare storage; only room participants can download them via short-lived URLs. Files are erased when a room administrator removes them from the playlist or the operator deletes the room data. MUSIXQUARE accesses, analyzes, or retains data only to provide, run, and secure the service.</span>',
     );
-    expect(ko['share.remote.uploading']).toBe('파일을 업로드하고 있어요...');
-    expect(en['share.remote.uploading']).toBe('Uploading file...');
   });
 
   it('keeps optional-account and deletion copy present in every locale', () => {
@@ -1546,18 +1544,25 @@ describe('File loading notices', () => {
   });
 });
 
-describe('Transfer labels for App 9.0.863', () => {
-  // The header adds the visible percentage from the same value as the fill.
-  // Translated labels stay number-free so it appears exactly once.
+describe('Transfer labels', () => {
+  // One sentence for each moment, whatever path the file takes. The header adds
+  // the visible percentage from the same value as the fill. Translated labels
+  // stay number-free so it appears exactly once.
   const dictionaries = APP_DICTIONARIES as Readonly<Record<string, Record<string, string>>>;
-  const STATUS_KEYS = [
-    'transfer.download_finishing',
-    'transfer.preparing_next',
-    'transfer.receiving',
-  ] as const;
+  const STATUS_KEYS = ['transfer.waiting', 'transfer.receiving', 'transfer.sending'] as const;
   const DROPPED_KEYS = [
+    'share.remote.downloading',
+    'share.remote.uploading',
+    'share.remote.waiting',
+    'toast.preparing_next',
     'toast.preparing_next_pct',
     'toast.receiving_pct',
+    'transfer.check_conn_type',
+    'transfer.download_finishing',
+    'transfer.file_requesting',
+    'transfer.file_sending',
+    'transfer.preparing_name',
+    'transfer.preparing_next',
     'transfer.receiving_0pct',
   ] as const;
 
@@ -1566,13 +1571,16 @@ describe('Transfer labels for App 9.0.863', () => {
       for (const key of STATUS_KEYS) {
         expect(dict[key], `${locale}.${key}`).toBeTypeOf('string');
         expect(dict[key], `${locale}.${key}`).not.toMatch(/[%٪\p{Nd}{}]/u);
+        expect(dict[key], `${locale}.${key}`).toMatch(/[^.…](?:\.{3}|…)$/u);
       }
+      expect(new Set(STATUS_KEYS.map((key) => dict[key])).size, locale).toBe(STATUS_KEYS.length);
       for (const key of DROPPED_KEYS) expect(dict[key], `${locale}.${key}`).toBeUndefined();
     }
-    expect(ko['transfer.download_finishing']).toBe('다운로드 마무리 중...');
-    expect(ko['transfer.preparing_next']).toBe('다음 트랙 준비 중...');
-    expect(ko['transfer.receiving']).toBe('수신 중...');
-    expect(en['transfer.preparing_next']).toBe('Preparing next track...');
-    expect(en['transfer.receiving']).toBe('Receiving...');
+    expect(ko['transfer.waiting']).toBe('트랙을 기다리고 있어요...');
+    expect(ko['transfer.receiving']).toBe('트랙을 받고 있어요...');
+    expect(ko['transfer.sending']).toBe('트랙을 보내고 있어요...');
+    expect(en['transfer.waiting']).toBe('Waiting for track...');
+    expect(en['transfer.receiving']).toBe('Receiving track...');
+    expect(en['transfer.sending']).toBe('Sending track...');
   });
 });

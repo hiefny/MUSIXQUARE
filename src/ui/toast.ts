@@ -1225,10 +1225,10 @@ function operatorUplinkLoaderText(progress: StandardOperatorFileUplinkProgress):
     index < 0 ||
     index >= count
   ) {
-    return t('transfer.file_sending');
+    return t('transfer.sending');
   }
   const fileName = truncateValue(progress.fileName, OPERATOR_UPLINK_FILE_NAME_CHARS);
-  return `${t('transfer.file_sending')} ${index + 1}/${count} · ${fileName}`;
+  return `${t('transfer.sending')} ${index + 1}/${count} · ${fileName}`;
 }
 
 function standardQueueMutationErrorMessage(reason: string, code: string | null): string {

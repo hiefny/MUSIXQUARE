@@ -3131,11 +3131,10 @@ owner's close (RO-15) close independently.
     can overtake it (the C5-0 lab's usual order). The guest then admits the restart as an
     explicit retry of the session the abort skipped and holds an orphan partial preload (an
     assembling RAM lease, `preload.activeTarget` on the current track, `preload.ready` cleared)
-    until its progress watchdog releases it (two progress deadlines, about 30 s), and its loader
-    watchdog logs the existing WARN `[Preload] Watchdog: forcing preload loader reset after 30s`
-    30 s after that header. Playback takes the main lane. "Never followed by a host preload
-    resend" describes the host's wire order, not what the guest processes. A later guest-side
-    change could ignore a restart START for a session already aborted on the control route.
+    until its progress watchdog releases it (two progress deadlines, about 30 s). Playback takes
+    the main lane. "Never followed by a host preload resend" describes the host's wire order, not
+    what the guest processes. A later guest-side change could ignore a restart START for a session
+    already aborted on the control route.
   - Only a guest below the App build floor (787) can drop the main header after a yield; it then
     waits in AWAITING_PRELOAD with no stream until the next track or a user action. The floor
     filters new entries and reconnects, so such a guest reaches a host on this rule only while the
@@ -3257,12 +3256,12 @@ watchdog (`preload.ts`, `src/storage/preload-watchdog.ts`), the PLAY_PRELOADED
   `transfer-receive.ts`: the chunk watchdog (12 s local, 60 s remote) and FILE_PREPARE
   (15 s / 60 s).
   `PRELOAD_RECEIVE_DEADLINE_MS` holds the preload admission (30 s) and progress (15 s) windows
-  (`preload.ts`, `preload-watchdog.ts`) and the preload loader watchdog (30 s after PRELOAD_START,
-  15 s after progress). Another selected track ends that watchdog and its header text together
-  (`endPreloadReceiveLoader` in `preload-watchdog.ts`). `GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS` (11 s) bounds the route check of PLAY and
-  PLAY_PRELOADED. The PLAY_PRELOADED waiter (`playback.ts`) and the R2 wait
-  (`REMOTE_WAIT_MS` in `remote-share.ts`) keep their own single-use values. Managed timer keys
-  are unchanged.
+  (`preload.ts`, `preload-watchdog.ts`). The ring in the next track's playlist row has no timer of
+  its own: it ends with the receive session or the download that it reads, or when another track
+  takes the slot (`src/storage/arriving-next-track.ts`).
+  `GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS` (11 s) bounds the route check of PLAY and PLAY_PRELOADED. The
+  PLAY_PRELOADED waiter (`playback.ts`) and the R2 wait (`REMOTE_WAIT_MS` in `remote-share.ts`)
+  keep their own single-use values. Managed timer keys are unchanged.
 - **Anchor tests:**
   - Supersession: `src/network/__tests__/file-request-authority.test.ts` "prevents a stale owner
     or completion from clearing its successor".
@@ -5140,12 +5139,13 @@ entry needs the owner's acceptance and is not implied by this registry.
   and a PRO room entry's wait for the server (`src/pro-room/runtime.ts`, `src/player/transport.ts`;
   since App 9.0.852 the entry's holder closes once the track download's holder is up), the rest of
   the shortest time of a slow decode's notice (`src/player/decode.ts`: the load itself has ended by
-  then; another decode, another track or a failure ends it at once), a
-  background preload receive (`src/storage/preload.ts`; the receive a PLAY waits for writes
-  `_default`), remote uploads (`src/share/remote-share.ts`), YouTube info fetches
+  then; another decode, another track or a failure ends it at once), remote uploads
+  (`src/share/remote-share.ts`), YouTube info fetches
   (`src/youtube/player.ts`, `src/youtube/standard-playlist.ts`), the route check
-  (`src/player/playback.ts`), the wait for the guided demo's code (`src/demo/loader.ts`) and the
-  Standard operator uplink (`src/ui/toast.ts`). A no-ID hide
+  (`src/player/playback.ts`, `src/storage/preload.ts`), the wait for the guided demo's code
+  (`src/demo/loader.ts`) and the Standard operator uplink (`src/ui/toast.ts`). The advance receive of the next track shows
+  nothing here on any route: its playlist row has a ring (RO-19), and only the receive a PLAY
+  waits for writes `_default` (`src/storage/preload.ts`). A no-ID hide
   never removes a named holder. The host-wait holder of `src/ui/keep-open-notice.ts`, the only
   priority holder, ended in App 9.0.852: guests now get chat rows about the host instead (owner
   decision 2026-12-02).

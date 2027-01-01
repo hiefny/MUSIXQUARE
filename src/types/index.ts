@@ -976,6 +976,13 @@ export interface StateTree {
     activeTarget: Partial<FileMeta> | null;
     ready: ResidentFile | null;
     nextQueueItemId: QueueItemId | null;
+    /**
+     * The next track whose file this device is downloading in advance from
+     * storage: as a remote guest (remote-share.ts) or in a PRO room
+     * (pro-room/runtime.ts), each of which writes it with its own download.
+     * A file straight from the host has its receive session instead.
+     */
+    downloadingQueueItemId: QueueItemId | null;
     ackSent: Map<QueueItemId, number>;
     sessionState: Map<number, PreloadSessionEntry>;
   };

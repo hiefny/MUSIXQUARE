@@ -20,7 +20,7 @@ const MOVE_SELECTOR = '.playlist-reorder-move';
 const INTERACTIVE_SELECTOR =
   'button, a, input, select, textarea, [contenteditable="true"], .sub-track-item';
 const LONG_PRESS_PLAY_SURFACE_SELECTOR = '.track-name[data-action="play"]';
-const PLAYBACK_STATE_ICON_SELECTOR = '.track-playback-state-icon';
+const ROW_STATE_ICON_SELECTOR = '.track-playback-state-icon, .track-transfer-ring';
 const CURRENT_LEADING_SELECTOR = '.playlist-current-leading';
 const CURRENT_LEADING_STATE_CLASSES = [
   'playlist-current-leading',
@@ -594,8 +594,9 @@ export function createPlaylistReorderController(
       el.setAttribute('tabindex', '-1');
     });
     // A lifted row shows its grip and its plain source icon, so the clone
-    // carries no play/pause/loading state at all.
-    ghost.querySelectorAll(PLAYBACK_STATE_ICON_SELECTOR).forEach((el) => el.remove());
+    // carries no play/pause/loading state at all, nor the ring of its file.
+    ghost.querySelectorAll(ROW_STATE_ICON_SELECTOR).forEach((el) => el.remove());
+    ghost.querySelector('.is-arriving')?.classList.remove('is-arriving');
     ghost.querySelectorAll(CURRENT_LEADING_SELECTOR).forEach((el) => {
       el.classList.remove(...CURRENT_LEADING_STATE_CLASSES);
     });

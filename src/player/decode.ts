@@ -41,7 +41,6 @@ import type {
   TrackMeta,
 } from '../types/index.ts';
 import { schedulePreload } from '../storage/preload.ts';
-import { endPreloadReceiveLoader } from '../storage/preload-watchdog.ts';
 import { releaseUnreadableProRoomPlaylistFile } from '../pro-room/media-hooks.ts';
 import { safeSend } from '../network/peer.ts';
 import { beginFileRequest, sendFileRequest } from '../network/file-request-authority.ts';
@@ -484,7 +483,7 @@ export async function loadAndBroadcastFile(
     const connectedPeers = getState('network.connectedPeers') || [];
     if (connectedPeers.length > 0) {
       if (!isFileHeldByEveryPeer(queueItemId, sessionId)) {
-        showToast(t('transfer.file_sending'), { givesWay: true });
+        showToast(t('transfer.sending'), { givesWay: true });
       }
       broadcastFileDebounced(file, queueItemId, sessionId, prepareMsg);
       // Queue files are user media regardless of filename. Bundled demo audio
@@ -1132,7 +1131,6 @@ export async function loadPreloadedTrack(
     setPlaybackTransferState(TRANSFER_STATE.READY);
     clearManagedTimer('prepareWatchdog');
     clearManagedTimer('chunkWatchdog');
-    if (!getState('preload.activeTarget')) endPreloadReceiveLoader();
 
     const hostConn = getState('network.hostConn');
     // Like the other loaders: Play may be unavailable from before this track,
@@ -1209,7 +1207,6 @@ export async function loadPreloadedTrack(
       });
       discardResidentStoredFileAdmission(localBlob);
     }
-    if (!getState('preload.activeTarget')) endPreloadReceiveLoader();
 
     const hostConn = getState('network.hostConn');
     const startupFailure = !decoding || isAudioDecoderStartupError(error);

@@ -50,15 +50,17 @@ merging `mxqr_temp` → `main`.
 
 **Expected:**
 
-- Guest momentarily shows "다운로드 마무리 중..." (download finishing) while
-  preload assembles, then plays seamlessly
-- The "수신 중... 0%" loader does NOT appear
+- Until the skip the guest's header says nothing, and the ring turns in track 2's
+  row in the playlist
+- After it the guest momentarily shows "트랙을 받고 있어요..." with the percentage
+  that the preload had reached, then plays seamlessly
+- "트랙을 받고 있어요... 0%" does NOT appear
 - Playback on guest starts within 1–2 s of host, in sync
 - DevTools console on guest shows `[Lifecycle] AWAITING_PRELOAD → DECODING`
 
 **Fail symptoms** (the bug we killed):
 
-- "수신 중... 0%" followed by a full re-download
+- "트랙을 받고 있어요... 0%" followed by a full re-download
 - Guest falls 5+ seconds behind host
 - Console shows `stale-audio-recovery` log (it shouldn't exist anymore)
 
@@ -78,7 +80,7 @@ merging `mxqr_temp` → `main`.
 - Host ends up on track 3
 - Guest follows to track 3 (may see transient loading states for 1/2 before
   settling on 3, that's fine)
-- No stuck "수신 중" loaders, no audio from a mid-sequence track, no console
+- No stuck "트랙을 받고 있어요" loaders, no audio from a mid-sequence track, no console
   errors
 
 ---
@@ -214,7 +216,7 @@ pathological-bitrate file), `small2.mp3`. Host + guest.
 **Expected:**
 
 - Track restarts from 0 immediately
-- No "수신 중" flicker (fast-path same-track replay)
+- No "트랙을 받고 있어요" flicker (fast-path same-track replay)
 
 ---
 
@@ -323,7 +325,7 @@ pathological-bitrate file), `small2.mp3`. Host + guest.
   plays once
 - The added tracks land among the ones that have not played yet
 - Preload is regenerated for the new shuffle-next track
-- No "수신 중" or stuck loader on guest
+- No "트랙을 받고 있어요" or stuck loader on guest
 - Next track on advance is the newly-chosen shuffle-next
 - With a YouTube playlist playing, the current video is the first of a shuffled
   order of its videos. Every other video plays once, also those that already

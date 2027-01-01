@@ -76,15 +76,11 @@ export function receiveDeadlineMs(
  * Preload receive deadlines (RO-19), the same for every connection type. A
  * preload without progress of its own is abandoned `admission` after
  * PRELOAD_START, or `progress` after its last progress, unless the foreground
- * receive advanced meanwhile, which earns it another `progress` window. The
- * preload loader clears `loaderAfterStart` after PRELOAD_START and
- * `loaderAfterProgress` after each progress update.
+ * receive advanced meanwhile, which earns it another `progress` window.
  */
 export const PRELOAD_RECEIVE_DEADLINE_MS = {
   admission: 30_000,
   progress: 15_000,
-  loaderAfterStart: 30_000,
-  loaderAfterProgress: 15_000,
 } as const;
 
 /**

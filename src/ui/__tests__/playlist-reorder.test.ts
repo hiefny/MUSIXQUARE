@@ -506,6 +506,24 @@ describe('playlist reorder interaction controller', () => {
     expect(settle.querySelector('.track-playback-state-icon')).toBeNull();
   });
 
+  it('lifts the row of an arriving track with its note, never its ring', () => {
+    const { list, rows } = create();
+    const slot = document.createElement('span');
+    slot.className = 'track-type-slot is-arriving';
+    slot.innerHTML =
+      '<svg class="type-icon"></svg><span class="playlist-row-spinner track-transfer-ring"></span>';
+    rows[0].prepend(slot);
+
+    dispatchPointer(list.querySelector('.playlist-reorder-handle')!, 'pointerdown', 20);
+    const lifted = document.querySelector<HTMLElement>('.playlist-reorder-ghost .track-type-slot')!;
+    expect(lifted.children).toHaveLength(1);
+    expect(lifted.querySelector('.type-icon')).not.toBeNull();
+    expect(lifted.classList).not.toContain('is-arriving');
+    // The file goes on arriving in the row itself.
+    expect(slot.classList).toContain('is-arriving');
+    expect(slot.querySelector('.track-transfer-ring')).not.toBeNull();
+  });
+
   it('starts a mouse reorder after a stationary 700 ms hold anywhere on the row', () => {
     const { commit, list, rows } = create();
     const rowClick = vi.fn();

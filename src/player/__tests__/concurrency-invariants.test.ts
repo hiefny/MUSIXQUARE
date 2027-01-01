@@ -192,6 +192,7 @@ import {
 } from '../transport.ts';
 import { finalizeGuestFile, loadDemoFile, loadPreloadedTrack } from '../decode.ts';
 import { initPlayback } from '../playback.ts';
+import { showLoader } from '../../ui/toast.ts';
 import { transition } from '../lifecycle.ts';
 import {
   setPlaybackFilePaused,
@@ -1473,6 +1474,7 @@ describe('progress-aware preload waiter identity', () => {
       queueItemId,
       sessionId: 10,
     });
+    expect(showLoader).toHaveBeenLastCalledWith(true, 'Waiting for track...');
   });
 
   it('counts a restarted exact session as progress from its new start', async () => {

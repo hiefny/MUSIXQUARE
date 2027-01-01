@@ -1,17 +1,7 @@
 /** A parked preload is healthy while this receiver's foreground bytes advance. */
 import { getState } from '../core/state.ts';
 import { PRELOAD_RECEIVE_DEADLINE_MS, TRANSFER_STATE } from '../core/constants.ts';
-import { clearManagedTimer, setManagedTimer } from '../core/timers.ts';
-import { showLoader } from '../ui/toast.ts';
-
-/** The header text of a next track that arrives in the background. */
-export const PRELOAD_RECEIVE_LOADER_ID = 'preload-receive';
-
-/** Its timer is what takes the text away when nothing else does: end both together. */
-export function endPreloadReceiveLoader(): void {
-  clearManagedTimer('preloadUiWatchdog');
-  showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
-}
+import { setManagedTimer } from '../core/timers.ts';
 
 let mainProgress: { queueItemId: string; sessionId: number; revision: number } | null = null;
 

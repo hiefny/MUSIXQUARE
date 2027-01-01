@@ -134,6 +134,7 @@ export function createInitialState(): StateTree {
       activeTarget: null,
       ready: null,
       nextQueueItemId: null,
+      downloadingQueueItemId: null,
       ackSent: new Map(),
       sessionState: new Map(),
     },

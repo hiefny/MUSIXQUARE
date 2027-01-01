@@ -681,7 +681,7 @@ describe('PRO upload rows', () => {
       const track = entry.querySelector<HTMLElement>('.pro-upload-track');
       const leading = entry.querySelector<HTMLElement>('.track-leading');
       const spinner = entry.querySelector<HTMLElement>(
-        '.material-elastic-spinner.pro-upload-spinner',
+        '.material-elastic-spinner.track-transfer-ring',
       );
       expect(track).not.toBeNull();
       expect(spinner).not.toBeNull();
@@ -741,7 +741,7 @@ describe('PRO upload rows', () => {
     );
     expect(confirming).not.toBeNull();
     expect(
-      confirming?.querySelector('.track-type-slot > .material-elastic-spinner.pro-upload-spinner'),
+      confirming?.querySelector('.track-type-slot > .material-elastic-spinner.track-transfer-ring'),
     ).not.toBeNull();
     expect(confirming?.querySelector('.track-leading')?.textContent).toBe('1');
     const confirmingCancel = confirming?.querySelector<HTMLButtonElement>(
@@ -774,7 +774,7 @@ describe('PRO upload rows', () => {
     const trackNameRules = stylesheet.match(/^\s*\.track-name\s*\{([^}]*)\}/m)?.[1] ?? '';
     const uploadNameRules = stylesheet.match(/\.pro-upload-name\s*\{([^}]*)\}/)?.[1] ?? '';
     const rowSpinnerRules = stylesheet.match(/\.playlist-row-spinner\s*\{([^}]*)\}/)?.[1] ?? '';
-    const uploadSpinnerRules = stylesheet.match(/\.pro-upload-spinner\s*\{([^}]*)\}/)?.[1] ?? '';
+    const uploadSpinnerRules = stylesheet.match(/\.track-transfer-ring\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(rowRules).toContain('--playlist-indicator-color: var(--text-muted)');
     expect(trackNameRules).toContain('color: var(--text-main)');
     expect(uploadNameRules).toContain('color: var(--text-muted)');
@@ -867,7 +867,7 @@ describe('PRO upload rows', () => {
       proRoomUploadQueue.enqueueFiles([new File(['a'], 'continuous.flac')]);
       await nextAnimationFrame();
 
-      const first = document.querySelector<HTMLElement>('.pro-upload-spinner');
+      const first = document.querySelector<HTMLElement>('.track-transfer-ring');
       // At 2000 ms a 1568 ms turn is 432 ms in and the 5332 ms layer, which
       // its two 1333 ms rings follow, 2000 ms in.
       expect(first?.style.getPropertyValue('--material-elastic-spin-delay')).toBe('-432ms');
@@ -875,7 +875,7 @@ describe('PRO upload rows', () => {
 
       performanceNow.mockReturnValue(2200);
       updatePlaylistUI();
-      const replacement = document.querySelector<HTMLElement>('.pro-upload-spinner');
+      const replacement = document.querySelector<HTMLElement>('.track-transfer-ring');
       expect(replacement).not.toBe(first);
       expect(replacement?.style.getPropertyValue('--material-elastic-spin-delay')).toBe('-632ms');
       expect(replacement?.style.getPropertyValue('--material-elastic-dash-delay')).toBe('-2200ms');
@@ -1171,6 +1171,10 @@ const RESOLVED_ICON_PROPERTIES = [
   '--material-elastic-size',
   '--material-elastic-mask',
   '--material-elastic-ring-size',
+  'grid-area',
+  'opacity',
+  'transition',
+  'transition-delay',
 ] as const;
 type CssSpecificity = [number, number, number];
 interface AppCssDeclaration {
@@ -1357,6 +1361,218 @@ function resolveAppCss(
   );
 }
 
+describe('the row of the next track on its way', () => {
+  const NEXT = '00000000-0000-4000-8000-000000000003';
+  const LATER = '00000000-0000-4000-8000-000000000004';
+  const file = (queueItemId: string, name: string): PlaylistItem => ({
+    queueItemId,
+    type: 'file',
+    name,
+    title: name,
+    videoId: null,
+    playlistId: null,
+  });
+  const row = (queueItemId: string): HTMLElement =>
+    document.querySelector<HTMLElement>(`#playlist-ui [data-queue-item-id="${queueItemId}"]`)!;
+  const slot = (queueItemId: string): HTMLElement =>
+    row(queueItemId).querySelector<HTMLElement>('.track-type-slot')!;
+  /** The rings in the list once the next frame is drawn. */
+  const rings = async (): Promise<HTMLElement[]> => {
+    await nextAnimationFrame();
+    return [...document.querySelectorAll<HTMLElement>('#playlist-ui .track-transfer-ring')];
+  };
+  const ringedSlots = async (): Promise<Array<Element | null>> =>
+    (await rings()).map((ring) => ring.parentElement);
+  const target = (queueItemId: string): void =>
+    setState('preload.activeTarget', {
+      queueItemId,
+      indexHint: 1,
+      name: 'next',
+      size: 3,
+      mime: 'audio/mpeg',
+      sessionId: 7,
+      total: 3,
+    });
+  /** This device downloads the file of its next track. */
+  const download = (queueItemId: string): void => {
+    target(queueItemId);
+    setState('preload.downloadingQueueItemId', queueItemId);
+  };
+
+  beforeEach(() => {
+    initPlaylistView();
+    setState('playlist.items', [file(FILE_A, 'a'), file(NEXT, 'b'), file(LATER, 'c')]);
+    setState('playlist.currentQueueItemId', FILE_A);
+    updatePlaylistUI();
+  });
+
+  it('shows the upload ring in place of the note and says no word about it', async () => {
+    const note = slot(NEXT).querySelector('.type-icon');
+    const spoken = row(NEXT).textContent;
+    const name = row(NEXT).querySelector('button')?.getAttribute('aria-label');
+    expect(note).not.toBeNull();
+
+    download(NEXT);
+    expect(await ringedSlots()).toEqual([slot(NEXT)]);
+    const ring = slot(NEXT).querySelector<HTMLElement>('.track-transfer-ring')!;
+    expect(slot(NEXT).classList).toContain('is-arriving');
+    expect(ring.className).toBe(
+      'material-elastic-spinner playlist-row-spinner track-transfer-ring',
+    );
+    expect(ring.getAttribute('aria-hidden')).toBe('true');
+    expect(slot(NEXT).querySelector('.type-icon')).toBe(note);
+    expect(row(NEXT).textContent).toBe(spoken);
+    expect(row(NEXT).querySelector('button')?.getAttribute('aria-label')).toBe(name);
+
+    setState('preload.downloadingQueueItemId', null);
+    expect(await rings()).toHaveLength(0);
+    expect(slot(NEXT).classList).not.toContain('is-arriving');
+    expect(slot(NEXT).querySelector('.type-icon')).toBe(note);
+  });
+
+  it("puts the ring in the note's own cell, and only once the file takes 0.3 s", async () => {
+    download(NEXT);
+    const [ring] = await rings();
+    const note = slot(NEXT).querySelector('.type-icon')!;
+    const declarations = await appCssDeclarations();
+    const look = (element: Element): string[] =>
+      (['grid-area', 'opacity', 'transition', 'transition-delay'] as const).map((property) =>
+        resolveAppCss(declarations, element, property),
+      );
+    expect(look(ring!)).toEqual(['1 / 1', '1', 'opacity 0.14s ease 0.3s', '']);
+    expect(look(note)).toEqual(['1 / 1', '0', 'opacity 0.14s ease', '0.3s']);
+
+    // Before, and after the file is here: the note comes back without the wait.
+    slot(NEXT).classList.remove('is-arriving');
+    expect(look(ring!)).toEqual(['1 / 1', '0', 'opacity 0.14s ease 0.3s', '']);
+    expect(look(note)).toEqual(['1 / 1', '', 'opacity 0.14s ease', '']);
+  });
+
+  it('follows a file straight from the host from its first piece to its last', async () => {
+    const receive = (progress: number, state: { skipped?: boolean; finalized?: boolean } = {}) =>
+      setState(
+        'preload.sessionState',
+        new Map([
+          [
+            7,
+            {
+              skipped: false,
+              progress,
+              total: 3,
+              name: 'b',
+              queueItemId: NEXT,
+              indexHint: 1,
+              size: 3,
+              mime: 'audio/mpeg',
+              nextExpectedChunk: progress,
+              finalized: false,
+              ...state,
+            },
+          ],
+        ]),
+      );
+    target(NEXT);
+    expect(await rings()).toHaveLength(0);
+
+    receive(0);
+    const [ring] = await rings();
+    expect(ring?.parentElement).toBe(slot(NEXT));
+    const frame = vi.spyOn(window, 'requestAnimationFrame');
+    receive(1);
+    receive(2);
+    // The same ring goes on turning, and a piece costs the page nothing.
+    expect(frame).not.toHaveBeenCalled();
+    frame.mockRestore();
+    expect(await rings()).toEqual([ring]);
+
+    // After a short interruption the host sends the file again: one message
+    // gives up the old session and opens the new one.
+    receive(2, { skipped: true });
+    receive(0);
+    expect(await rings()).toEqual([ring]);
+
+    receive(3, { finalized: true });
+    expect(await rings()).toHaveLength(0);
+  });
+
+  it('moves to the track that now comes next, and leaves the current row its own icon', async () => {
+    download(NEXT);
+    expect(await ringedSlots()).toEqual([slot(NEXT)]);
+    // Another track takes the slot. The old download can run on, for nothing.
+    target(LATER);
+    expect(await rings()).toHaveLength(0);
+    download(LATER);
+    expect(await ringedSlots()).toEqual([slot(LATER)]);
+    expect(slot(NEXT).classList).not.toContain('is-arriving');
+
+    // The track is selected before its file is here.
+    setState('playlist.currentQueueItemId', LATER);
+    expect(await rings()).toHaveLength(0);
+    expect(document.querySelector('.is-arriving')).toBeNull();
+    expect(slot(LATER).classList).toContain('playlist-current-leading');
+  });
+
+  it('keeps its one ring while other rows change, and comes back to a track that was left', async () => {
+    download(LATER);
+    const [ring] = await rings();
+    expect(ring?.parentElement).toBe(slot(LATER));
+    setState('playlist.currentQueueItemId', NEXT);
+    expect(await rings()).toEqual([ring]);
+
+    // Selected and left again before its file was here.
+    setState('playlist.currentQueueItemId', LATER);
+    expect(await rings()).toHaveLength(0);
+    setState('playlist.currentQueueItemId', NEXT);
+    expect(await ringedSlots()).toEqual([slot(LATER)]);
+  });
+
+  it('keeps turning in a list that is drawn again, and comes with a track added later', async () => {
+    download(NEXT);
+    updatePlaylistUI();
+    expect(
+      [...document.querySelectorAll('.track-transfer-ring')].map((ring) => ring.parentElement),
+    ).toEqual([slot(NEXT)]);
+    expect(slot(NEXT).classList).toContain('is-arriving');
+
+    const added = '00000000-0000-4000-8000-000000000005';
+    download(added);
+    expect(await rings()).toHaveLength(0);
+    setState('playlist.items', [...getState('playlist.items'), file(added, 'd')]);
+    expect(await ringedSlots()).toEqual([slot(added)]);
+  });
+
+  it('leaves the rows of a drag alone, and comes with the render after it', async () => {
+    await vi.dynamicImportSettled();
+    // The reorder controller loads after the list mounts.
+    await vi.dynamicImportSettled();
+    document.querySelectorAll<HTMLElement>('.track-item').forEach((item, index) => {
+      item.getBoundingClientRect = () => new DOMRect(0, index * 56, 300, 48);
+    });
+    const handle = row(LATER).querySelector<HTMLElement>('.playlist-reorder-handle')!;
+    for (const [type, clientY] of [
+      ['pointerdown', 130],
+      ['pointermove', 90],
+    ] as const) {
+      const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 20, clientY });
+      Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } });
+      handle.dispatchEvent(event);
+    }
+    expect(document.querySelector('.playlist-reorder-ghost')).not.toBeNull();
+
+    // The music goes on to the next track, and the one it leaves comes after it.
+    setState('playlist.currentQueueItemId', NEXT);
+    download(FILE_A);
+    expect(await rings()).toHaveLength(0);
+    expect(slot(FILE_A).classList).toContain('playlist-current-leading');
+
+    await endDropSettle();
+    expect((await rings()).map((ring) => ring.previousElementSibling)).toEqual([
+      slot(FILE_A).querySelector('.type-icon'),
+    ]);
+    expect(slot(FILE_A).classList).not.toContain('playlist-current-leading');
+  });
+});
+
 describe('playlist state icon and upload ring geometry', () => {
   it('draws the current row icons beside the title larger and the upload ring in the icon cell', async () => {
     proRoomUploadQueue = new ProRoomUploadQueue({
@@ -1440,7 +1656,7 @@ describe('playlist state icon and upload ring geometry', () => {
 
     // An upload row's ring sits in the same 16px cell at the current row
     // ring's 13px outside, with the thin line it had before (row text 500).
-    const uploadSpinners = document.querySelectorAll('.pro-upload-entry .pro-upload-spinner');
+    const uploadSpinners = document.querySelectorAll('.pro-upload-entry .track-transfer-ring');
     expect(uploadSpinners).toHaveLength(2);
     for (const spinner of uploadSpinners) {
       expect(spinner.parentElement?.className).toBe('track-type-slot');
@@ -1833,7 +2049,7 @@ describe('playlist queue identity rendering and actions', () => {
     );
     // The playlist rings' sizes are pinned by the resolved cascade in
     // 'playlist state icon and upload ring geometry' below.
-    expect(stylesheet).toMatch(/\.pro-upload-spinner\s*\{[^}]*--material-elastic-size:/);
+    expect(stylesheet).toMatch(/\.track-transfer-ring\s*\{[^}]*--material-elastic-size:/);
     expect(parsed.querySelector('#main-header .material-elastic-spinner')).toBeNull();
     expect(
       parsed.querySelector('#header-loading-text .header-loading-text-content'),

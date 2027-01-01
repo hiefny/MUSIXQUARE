@@ -3549,13 +3549,13 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
     color: var(--playlist-indicator-color, currentColor);
   }
 
-  /* An upload row's ring stands in the source icon's 16px cell (owner decision
-     2026-10-31) at the current row ring's 13px outside, with the thin line of
-     its unselected (500) row text, the line it had at 16px with a 4.75
-     stroke: the cell's 16px box (whole-pixel pivots) with the ring drawn at
-     13.778px inside it, (36 + 5.516) * 13.778 / 44 = 13.0, line 5.516 *
-     13.778 / 44 = 1.73. */
-  .pro-upload-spinner {
+  /* The ring of a file going up, and of the next track on its way here, stands
+     in the source icon's 16px cell (owner decision 2026-10-31) at the current
+     row ring's 13px outside, with the thin line of its unselected (500) row
+     text, the line it had at 16px with a 4.75 stroke: the cell's 16px box
+     (whole-pixel pivots) with the ring drawn at 13.778px inside it, (36 +
+     5.516) * 13.778 / 44 = 13.0, line 5.516 * 13.778 / 44 = 1.73. */
+  .track-transfer-ring {
     --material-elastic-size: 16px;
     --material-elastic-ring-size: 13.778px;
     --material-elastic-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='18' fill='none' stroke='black' stroke-width='5.516'/%3E%3C/svg%3E");
@@ -3590,6 +3590,25 @@ for keyboard navigation only; a field's own focus mark is not a ring and shows o
   .playlist-current-leading:is(.is-current-loading, .is-current-playing, .is-current-paused)
     .youtube-track-icon {
     opacity: 0;
+  }
+
+  /* The next track's note gives way to the ring while its file arrives (owner
+     decision 2027-01-01: the header speaks only of a track that someone waits
+     for), and comes back once the file is here. What arrives within 0.3s
+     shows no ring at all. */
+  .track-type-slot.is-arriving > .type-icon {
+    opacity: 0;
+    transition-delay: 0.3s;
+  }
+
+  .track-type-slot > .type-icon + .track-transfer-ring {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity 0.14s ease 0.3s;
+  }
+
+  .track-type-slot.is-arriving > .type-icon + .track-transfer-ring {
+    opacity: 1;
   }
 
   /* Match the note and list to the official mark. Select the original SVG

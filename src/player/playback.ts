@@ -122,7 +122,6 @@ import { loadPlaylistModule } from './playlist-loader.ts';
 import { advanceEndedTrackNow, cancelEndedAdvance } from './ended-advance.ts';
 import { isActiveStandardRoomCoordinator } from '../rooms/authority.ts';
 import { captureGuestFilePlayTiming, resolveFilePlayTiming } from './file-play-timing.ts';
-import { getFileDisplayName } from './track-display.ts';
 import { refuseOperatorRequestDuringShare } from './share-refusal.ts';
 
 const SAME_TRACK_REPLAY_RESYNC_DELAY_MS = 1000;
@@ -461,16 +460,15 @@ async function handlePlayMsg(data: Record<string, unknown>, conn?: DataConnectio
 
   // PLAY can arrive before ICE classification on a freshly joined LAN guest.
   // `isRemoteGuest()` deliberately treats unknown as remote everywhere else,
-  // but entering the R2 wait UI here would briefly claim that a local file is
-  // remote and can also request the wrong delivery route. Keep this one PLAY
-  // intent pending under the neutral connection-check UI, then re-enter the
+  // but entering the R2 wait here can request the wrong delivery route. Keep
+  // this one PLAY intent pending under the same waiting text, then re-enter the
   // normal local/remote branches with the resolved authoritative state.
   let awaitedGuestConnectionType: 'local' | 'remote' | null = null;
   if (!routeAlreadyOwned && getState('network.connectionType') === 'unknown') {
     queuePlayTimeline();
     const routeLoaderId = `guest-file-route-check-${playIntentEpoch}`;
     _activeGuestFileRouteLoaderId = routeLoaderId;
-    showLoader(true, t('transfer.check_conn_type'), routeLoaderId);
+    showLoader(true, t('transfer.waiting'), routeLoaderId);
     try {
       awaitedGuestConnectionType = await waitForGuestConnectionType(
         GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS,
@@ -1185,7 +1183,7 @@ export function initPlayback(): void {
       cleanupStoredFile(queueItemId, filename, false, sessionId);
       setState('transfer.receivedCount', 0);
       setPlaybackTransferState(TRANSFER_STATE.IDLE);
-      showLoader(true, t('transfer.preparing_name', { name: getFileDisplayName(filename) }));
+      showLoader(true, t('transfer.waiting'));
       const selectedQueueItemId = getCurrentQueueItemId();
       const selectedItem = getQueueItemById(selectedQueueItemId);
       if (selectedQueueItemId && selectedItem) {
@@ -1307,7 +1305,7 @@ export function initPlayback(): void {
         // Request the file from the host after a confirmed stall.
         const hostConn = getState('network.hostConn');
         if (hostConn?.open) {
-          showLoader(true, t('transfer.file_requesting'));
+          showLoader(true, t('transfer.waiting'));
           const owner = beginFileRequest(hostConn, queueItemId, sessionId);
           sendFileRequest(owner, {
             type: MSG.REQUEST_DATA_RECOVERY,

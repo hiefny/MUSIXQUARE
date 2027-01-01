@@ -638,7 +638,6 @@ const ru: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Перемещено материалов: {{count}}',
   'toast.preparing': 'Готовится: {{name}}',
   'toast.file_save_error': 'Ошибка сохранения файла: {{name}}',
-  'toast.preparing_next': 'Подготовка следующего материала... ({{name}})',
   'toast.host_ended_connection': 'Хост разорвал соединение',
   'toast.host_background_blocked':
     'Устройство хоста в фоновом режиме\nУправление заработает, когда хост вернётся в приложение',
@@ -724,14 +723,9 @@ const ru: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Демо-материал готов',
   'transfer.demo_load_fail': 'Не удалось загрузить демо-материал',
   'transfer.demo_loading_short': 'Загрузка демо-материала...',
-  'transfer.file_requesting': 'Запрос файла...',
-  'transfer.file_sending': 'Отправка файла…',
   'transfer.file_wait': 'Ожидание файла...\nПожалуйста, подождите',
   // Remote file sharing (R2-backed transfer)
-  'share.remote.uploading': 'Загрузка файла...',
   'share.remote.upload_ready': 'Удалённый обмен файлами готов',
-  'share.remote.waiting': 'Ожидание удалённого файла...',
-  'share.remote.downloading': 'Скачивание удалённого файла...',
   'share.remote.upload_failed': 'Не удалось поделиться файлом удалённо: {{msg}}',
   'share.remote.retry_message':
     'Участники из других сетей не слышат этот трек. Попробовать ещё раз?',
@@ -746,12 +740,10 @@ const ru: Record<I18nKey, string> = {
   'share.remote.expired': 'Срок действия ссылки на файл истёк\nВойдите в комнату заново',
   'share.remote.unavailable': 'Удалённый обмен файлами не удался\nПопробуйте ещё раз чуть позже',
   'transfer.preload_fail': 'Предзагрузка не удалась, повторная загрузка...',
-  'transfer.download_finishing': 'Завершение загрузки...',
-  'transfer.preparing_next': 'Подготовка следующего материала...',
   'transfer.preparation_delayed': 'Медленная загрузка...\nЗапрос восстановления отправлен хосту',
-  'transfer.receiving': 'Получение...',
-  'transfer.check_conn_type': 'Проверка типа подключения...',
-  'transfer.preparing_name': 'Готовится: {{name}}',
+  'transfer.waiting': 'Ожидание материала...',
+  'transfer.receiving': 'Получение материала...',
+  'transfer.sending': 'Отправка материала...',
   'transfer.recovery_failed': 'Не удалось восстановить файл\nВойдите в комнату заново',
   'transfer.source_unreadable': 'Не удаётся прочитать файл для отправки участникам',
 

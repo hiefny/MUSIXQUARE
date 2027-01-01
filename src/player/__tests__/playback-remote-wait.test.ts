@@ -218,7 +218,7 @@ describe('remote guest PLAY → remote-share wait escalation (DV-2)', () => {
     expect(getState('playback.lifecycle')).toBe(PLAYBACK_STATE.AWAITING_PRELOAD);
   });
 
-  it('keeps unknown routing in connection-check UI until it resolves local', async () => {
+  it('waits for the track without asking until an unknown route resolves local', async () => {
     let resolveRoute!: (value: 'local' | 'remote') => void;
     mocks.waitForGuestConnectionType.mockImplementationOnce(
       () => new Promise((resolve) => (resolveRoute = resolve)),
@@ -230,7 +230,7 @@ describe('remote guest PLAY → remote-share wait escalation (DV-2)', () => {
     const handling = handleData({ type: MSG.PLAY, time: 5, queueItemId: QID_C }, hostConn);
     await Promise.resolve();
 
-    expect(mocks.showLoader).toHaveBeenCalledWith(true, expect.any(String), expect.any(String));
+    expect(mocks.showLoader).toHaveBeenCalledWith(true, 'Waiting for track...', expect.any(String));
     expect(mocks.prepareRemoteShareWait).not.toHaveBeenCalled();
     expect(mocks.exactHostSend).not.toHaveBeenCalled();
 

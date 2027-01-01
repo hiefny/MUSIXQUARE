@@ -203,7 +203,7 @@ describe('while the current file is uploaded for the ninth participant', () => {
     );
     joinNinth();
     await tick(1_000);
-    expect(asked('share.remote.uploading')).toBe(true);
+    expect(asked('transfer.sending')).toBe(true);
     expect(toastText()).toBe(NOTICE);
     await tick(10_000);
     expect(toastText()).toBe('share.remote.upload_ready');

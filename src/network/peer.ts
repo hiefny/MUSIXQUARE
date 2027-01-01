@@ -1340,6 +1340,7 @@ export function leaveSession(options: { preserveAccountLoginReturn?: boolean } =
     'preload.activeTarget': first.preload.activeTarget,
     'preload.ready': first.preload.ready,
     'preload.nextQueueItemId': first.preload.nextQueueItemId,
+    'preload.downloadingQueueItemId': first.preload.downloadingQueueItemId,
     // Playback lifecycle
     'playback.lifecycle': first.playback.lifecycle,
     'playback.loadSource': first.playback.loadSource,

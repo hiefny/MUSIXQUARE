@@ -643,7 +643,6 @@ const bg: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Преместени песни: {{count}}',
   'toast.preparing': 'Подготовка: {{name}}',
   'toast.file_save_error': 'Грешка при записването на файла: {{name}}',
-  'toast.preparing_next': 'Подготовка на следващата песен... ({{name}})',
   'toast.host_ended_connection': 'Хостът прекрати връзката',
   'toast.host_background_blocked':
     'Устройството на хоста е във фонов режим\nЩе можеш да управляваш, щом хостът отвори приложението',
@@ -729,14 +728,9 @@ const bg: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Демонстрационната песен е готова',
   'transfer.demo_load_fail': 'Демонстрацията не бе заредена',
   'transfer.demo_loading_short': 'Зареждане на демонстрационната песен...',
-  'transfer.file_requesting': 'Заявяване на файла...',
-  'transfer.file_sending': 'Изпращане на файла…',
   'transfer.file_wait': 'Изчакване на файла...\nМоля, изчакай',
   // Remote file sharing (R2-backed transfer)
-  'share.remote.uploading': 'Качване на файла...',
   'share.remote.upload_ready': 'Отдалеченото споделяне е готово',
-  'share.remote.waiting': 'Изчакване на отдалечения файл...',
-  'share.remote.downloading': 'Изтегляне на отдалечения файл...',
   'share.remote.upload_failed': 'Отдалеченото споделяне на файла е неуспешно: {{msg}}',
   'share.remote.retry_message':
     'Отдалечените участници не чуват тази песен. Да се опита ли отново?',
@@ -752,12 +746,10 @@ const bg: Record<I18nKey, string> = {
     'Връзката към отдалечения файл е изтекла\nПрисъедини се отново към стаята',
   'share.remote.unavailable': 'Отдалеченото споделяне е неуспешно\nОпитай отново след малко',
   'transfer.preload_fail': 'Предварително зареденото не се възпроизведе; презареждане',
-  'transfer.download_finishing': 'Завършване на изтеглянето...',
-  'transfer.preparing_next': 'Подготовка на следващата песен...',
   'transfer.preparation_delayed': 'Подготовката се забавя...\nЗаявяване на възстановяване от хоста',
-  'transfer.receiving': 'Получаване...',
-  'transfer.check_conn_type': 'Проверка на типа връзка...',
-  'transfer.preparing_name': 'Подготовка: {{name}}',
+  'transfer.waiting': 'Изчакване на песента...',
+  'transfer.receiving': 'Получаване на песента...',
+  'transfer.sending': 'Изпращане на песента...',
   'transfer.recovery_failed':
     'Възстановяването на файла е неуспешно\nПрисъедини се отново към стаята',
   'transfer.source_unreadable': 'Файлът за участниците не може да се прочете',

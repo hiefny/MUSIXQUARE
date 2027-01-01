@@ -192,6 +192,12 @@ let _deferredPreloadDescriptor: RemoteFileSharePayload | null = null;
 // its resident to the decoder before the next preload claims preload.ready.
 let _remotePreloadDrainQueued = false;
 
+/** The next track's playlist row shows this download (arrivingNextTrackId). */
+function setActivePreloadDownload(entry: DownloadEntry | null): void {
+  _activePreloadDownload = entry;
+  setState('preload.downloadingQueueItemId', entry?.descriptor.queueItemId ?? null);
+}
+
 /** @internal Focused ownership seam for remote-preload race tests. */
 export function getRemotePreloadOwnershipForTests(): {
   foregroundQueueItemId: QueueItemId | null;
@@ -886,7 +892,7 @@ function publishForegroundUploadProgress(entry: UploadEntry): void {
       error: null,
     },
   });
-  showUploadProgress(() => t('share.remote.uploading'), entry.progress);
+  showUploadProgress(() => t('transfer.sending'), entry.progress);
 }
 
 function publishForegroundUploadDone(
@@ -988,7 +994,7 @@ export function cancelRemoteFilePreload(reason: string, queueItemId?: QueueItemI
   if (hadDeferred) _deferredPreloadDescriptor = null;
   if (active && (!queueItemId || active.descriptor.queueItemId === queueItemId)) {
     active.abort.abort();
-    _activePreloadDownload = null;
+    setActivePreloadDownload(null);
     clearOwnedRemotePreloadState(active);
     cancelledDownload = true;
   }
@@ -1028,7 +1034,7 @@ export function promoteRemotePreloadWait(queueItemId: QueueItemId, name: string)
       return false;
     }
 
-    _activePreloadDownload = null;
+    setActivePreloadDownload(null);
     _activeDownload?.abort.abort();
     _activeDownload = entry;
     entry.descriptor = { ...entry.descriptor, preload: undefined };
@@ -1273,8 +1279,8 @@ export async function shareRemoteFileIfNeeded(
         resumeRefusedGuestWaits(entry, refusedTargets);
 
         if (foregroundUiOwner && ownsForegroundUploadUi(foregroundUiOwner)) {
-          const progressMessage = t('share.remote.uploading');
-          showToast(progressMessage, { givesWay: true });
+          // The host's notice about this track may just have said the same.
+          showToast(t('transfer.sending'), { givesWay: true, yields: true });
           publishForegroundUploadProgress(entry);
         }
 
@@ -1655,7 +1661,7 @@ export function prepareRemoteShareWait(
   }
 
   transition({ type: 'FILE_PREPARE', variant: 'preload-waiting', queueItemId, name });
-  showLoader(true, () => t('share.remote.waiting'));
+  showLoader(true, () => t('transfer.waiting'));
   armRemoteWaitTimeout(queueItemId, name, sessionId, objectId);
 }
 
@@ -1800,7 +1806,7 @@ function enterForegroundRemoteDownload(entry: DownloadEntry, alreadyStarted = fa
     entry.descriptor.sessionId,
     entry.descriptor.objectId,
   );
-  showLoader(true, () => t('share.remote.downloading'), undefined, {
+  showLoader(true, () => t('transfer.receiving'), undefined, {
     transferPercent: Math.round(entry.progress * 100),
   });
   // The foreground wait timer protects the wait for the descriptor. A
@@ -1994,7 +2000,7 @@ async function runRemoteDownload(
     transportReservation?.release();
     const releasedForeground = _activeDownload === entry;
     if (releasedForeground) _activeDownload = null;
-    if (_activePreloadDownload === entry) _activePreloadDownload = null;
+    if (_activePreloadDownload === entry) setActivePreloadDownload(null);
     if (releasedForeground) scheduleDeferredRemotePreloadDrain();
   }
 }
@@ -2105,7 +2111,7 @@ async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Pro
     _activeDownload?.abort.abort();
     _activeDownload = null;
     _activePreloadDownload?.abort.abort();
-    _activePreloadDownload = null;
+    setActivePreloadDownload(null);
     const foregroundDescriptor = { ...descriptor, preload: undefined };
     const entry: DownloadEntry = {
       objectId: descriptor.objectId,
@@ -2146,7 +2152,7 @@ async function handleRemotePreloadShare(descriptor: RemoteFileSharePayload): Pro
     intent: 'preload',
     progress: 0,
   };
-  _activePreloadDownload = entry;
+  setActivePreloadDownload(entry);
   const meta = remotePreloadMeta(descriptor);
   batchSetState({
     'preload.ready': null,
@@ -2312,7 +2318,7 @@ async function handleRemoteFileShare(
   // allocating a second transport reservation.
   if (_activePreloadDownload && sameRemoteDownloadOwner(_activePreloadDownload, descriptor)) {
     const promoted = _activePreloadDownload;
-    _activePreloadDownload = null;
+    setActivePreloadDownload(null);
     _activeDownload?.abort.abort();
     _activeDownload = promoted;
     promoted.descriptor = descriptor;
@@ -2326,7 +2332,7 @@ async function handleRemoteFileShare(
   // narrow owner cancellation; a matching owner took the promotion path above.
   if (_activePreloadDownload) {
     _activePreloadDownload.abort.abort();
-    _activePreloadDownload = null;
+    setActivePreloadDownload(null);
   }
 
   // Active descriptor: supersede any in-flight active download for a
@@ -2468,7 +2474,7 @@ function resetRemoteShareAuthorityBoundary(): void {
   _activeDownload?.abort.abort();
   _activeDownload = null;
   _activePreloadDownload?.abort.abort();
-  _activePreloadDownload = null;
+  setActivePreloadDownload(null);
   _deferredPreloadDescriptor = null;
   _remotePreloadDrainQueued = false;
   clearManagedTimer(REMOTE_WAIT_TIMER);

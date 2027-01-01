@@ -269,6 +269,41 @@ describe('media across an in-room re-entry', { concurrent: false }, () => {
     expect(again).toHaveLength(0);
   });
 
+  it('lets go of a next track that was on its way when the presence lapsed', async () => {
+    await joinProRoom({ code: ROOM, pin: '12345678' });
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalled());
+    download.mockImplementationOnce(
+      (input: Parameters<ProRoomMediaTransfer['download']>[0]) =>
+        new Promise<File>((_resolve, reject) => {
+          input.signal?.addEventListener(
+            'abort',
+            () => reject(new DOMException('The presence lapsed', 'AbortError')),
+            { once: true },
+          );
+        }),
+    );
+    const next = preloadProRoomPlaylistFile(NEXT);
+    expect(getState('preload.downloadingQueueItemId')).toBe(NEXT);
+
+    let answer!: (snapshot: ProRoomSnapshot) => void;
+    vi.mocked(api.heartbeat).mockRejectedValueOnce(new ProRoomApiError('PRESENCE_EXPIRED', 409));
+    vi.mocked(api.heartbeat).mockResolvedValue(proHeartbeat(room({}, REENTERED)));
+    vi.mocked(api.createSignalingTicket).mockResolvedValue(access(REENTERED));
+    vi.mocked(api.enterPresence).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(api.enterPresence).toHaveBeenCalledOnce());
+    await expect(next).resolves.toBeNull();
+    expect(getState('preload.downloadingQueueItemId')).toBeNull();
+    commitMedia.mockClear();
+    answer(room({}, REENTERED));
+    await vi.waitFor(() => expect(commitMedia).toHaveBeenCalled());
+  });
+
   it('keeps the playlist switcher on screen while the entry is on its way', async () => {
     await join();
     expect(getState('playlist.slots')).not.toBeNull();

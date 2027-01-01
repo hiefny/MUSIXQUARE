@@ -334,6 +334,14 @@ describe('leaveSession', () => {
     expect(readJoinedRoom()).toBe('');
   });
 
+  it('forgets a next track that was on its way', () => {
+    setState('preload.downloadingQueueItemId', '00000000-0000-4000-8000-000000000002');
+
+    leaveSession();
+
+    expect(getState('preload.downloadingQueueItemId')).toBeNull();
+  });
+
   it('clears stale track metadata together with the playlist and playback state', () => {
     setState('player.currentTrackMeta', {
       type: 'file',

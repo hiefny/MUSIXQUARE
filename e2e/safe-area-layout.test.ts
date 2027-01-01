@@ -1206,9 +1206,9 @@ test('brings the wordmark back at once when a loader ends while the status waits
 // headers. The sidebar keeps its wordmark down to the 180px sliver (the icon
 // row starts at 360px), so the rail stays free; in that sliver the wordmark
 // yields and the status yields with it (below).
-const STATUS_SHORT = 'Receiving...';
+const STATUS_SHORT = 'Receiving track...';
 const STATUS_WORDS = 'Waiting for preload: Artist Name - Song 1.mp3';
-// ko share.remote.waiting: without keep-all it broke as "...있어" / "요...".
+// A Korean text of this length broke as "...있어" / "요..." without keep-all.
 const STATUS_KOREAN = '원격 파일을 기다리고 있어요...';
 const statusLineCases: { sample: ViewportCase; rail: number }[] = [
   { sample: cases.find(({ name }) => name === 'phone landscape')!, rail: 54 },

@@ -285,7 +285,7 @@ function header(): { loading: boolean; text: string } {
 const connecting = () => ({ loading: true, text: t('pro.connecting_server') });
 const downloading = (percent = 0) => ({
   loading: true,
-  text: `${t('pro.downloading')} ${percent}%`,
+  text: `${t('transfer.receiving')} ${percent}%`,
 });
 
 /** How many times a header loader opened with the connecting text. */

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bus } from '../../core/events.ts';
 import { getState, resetState, setState } from '../../core/state.ts';
-import { clearAllManagedTimers, getManagedTimer } from '../../core/timers.ts';
+import { clearAllManagedTimers } from '../../core/timers.ts';
 import { MSG } from '../../core/constants.ts';
 import { handleData } from '../../network/protocol.ts';
 import { markQueueAuthorityReady } from '../../network/queue-authority.ts';
@@ -20,6 +20,7 @@ import { initPlayback } from '../playback.ts';
 import { createPlaylistSnapshot } from '../queue-model.ts';
 import { initPlaylist, playTrack, toggleRepeat, toggleShuffle } from '../playlist.ts';
 import { stopAllMedia, stopPlayback } from '../transport.ts';
+import { arrivingNextTrackId } from '../../storage/arriving-next-track.ts';
 import {
   cancelPreloadTransfer,
   initPreload,
@@ -557,11 +558,11 @@ describe('queue mode changes during current preload activation', () => {
           frame.type === MSG.PRELOAD_CHUNK &&
           frame.queueItemId === next.queueItemId
         ) {
-          // C's next ordered frame may arrive after B finishes decoding. Its
-          // current loader still needs its own bounded stall watchdog.
+          // C's next ordered frame may arrive after B finishes decoding, which
+          // ends nothing of C's own receive.
           finishDecode(buffer);
           await vi.waitFor(() => expect(getCurrentAudioBuffer()).toBe(buffer));
-          expect(getManagedTimer('preloadUiWatchdog')).not.toBeNull();
+          expect(arrivingNextTrackId()).toBe(next.queueItemId);
         }
         await handleData(frame, host);
         await vi.advanceTimersByTimeAsync(0);

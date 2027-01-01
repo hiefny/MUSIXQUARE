@@ -482,13 +482,8 @@ const ptBr: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Faixa demo pronta',
   'transfer.demo_load_fail': 'Falha ao carregar demo',
   'transfer.demo_loading_short': 'Carregando faixa demo...',
-  'transfer.file_requesting': 'Solicitando arquivo...',
-  'transfer.file_sending': 'Enviando arquivo…',
   'transfer.file_wait': 'Aguardando arquivo...\nSó um momento',
-  'share.remote.uploading': 'Enviando arquivo...',
   'share.remote.upload_ready': 'Compartilhamento remoto pronto',
-  'share.remote.waiting': 'Aguardando arquivo remoto...',
-  'share.remote.downloading': 'Baixando arquivo remoto...',
   'share.remote.upload_failed': 'Falha no compartilhamento remoto: {{msg}}',
   'share.remote.retry_message':
     'Os participantes remotos não conseguem ouvir esta faixa. Tentar novamente?',
@@ -503,13 +498,11 @@ const ptBr: Record<I18nKey, string> = {
   'share.remote.expired': 'O link do arquivo remoto expirou\nEntre novamente na sala',
   'share.remote.unavailable': 'Falha no compartilhamento remoto\nTente novamente em instantes',
   'transfer.preload_fail': 'Falha na reprodução pré-carregada, recarregando...',
-  'transfer.download_finishing': 'Concluindo o download...',
-  'transfer.preparing_next': 'Preparando próxima faixa...',
   'transfer.preparation_delayed':
     'A preparação está demorando...\nSolicitando recuperação ao anfitrião',
-  'transfer.receiving': 'Recebendo...',
-  'transfer.check_conn_type': 'Verificando tipo de conexão...',
-  'transfer.preparing_name': 'Preparando: {{name}}',
+  'transfer.waiting': 'Aguardando a faixa...',
+  'transfer.receiving': 'Recebendo a faixa...',
+  'transfer.sending': 'Enviando a faixa...',
   'transfer.recovery_failed': 'Falha na recuperação do arquivo\nEntre novamente na sala',
   'transfer.source_unreadable': 'Não é possível ler o arquivo para enviar aos participantes',
 
@@ -581,7 +574,6 @@ const ptBr: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} faixas movidas',
   'toast.preparing': 'Preparando: {{name}}',
   'toast.file_save_error': 'Erro ao salvar arquivo: {{name}}',
-  'toast.preparing_next': 'Preparando próxima faixa... ({{name}})',
   'toast.host_ended_connection': 'O anfitrião encerrou a conexão',
   'toast.host_background_blocked':
     'O dispositivo do anfitrião está em segundo plano\nTente novamente quando o anfitrião voltar ao app',

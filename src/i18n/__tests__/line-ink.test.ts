@@ -187,9 +187,9 @@ describe('one-line boxes keep the whole letter', () => {
       const dictionary = APP_DICTIONARIES[code] as Readonly<Record<string, string>>;
       for (const key of [
         'transfer.demo_loading_short',
-        'transfer.check_conn_type',
-        'transfer.file_requesting',
+        'transfer.waiting',
         'transfer.receiving',
+        'transfer.sending',
         'pro.downloading',
       ]) {
         const { below } = await cutOf(dictionary[key]!, htmlLang, {

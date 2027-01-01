@@ -847,7 +847,7 @@ const DEFAULT_LOADER_WRITE_BASELINE: Baseline = new Map<string, Allowance>([
       count: 3,
       reason:
         'PLAY of a preloaded track: one write for the awaited receive label and progress and ' +
-        'the request fallback; a background receive is named',
+        'the request fallback',
     },
   ],
   ['src/storage/recovery.ts', { count: 2, reason: 'clears it when a recovery request ends' }],

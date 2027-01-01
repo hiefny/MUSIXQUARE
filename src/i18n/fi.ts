@@ -629,7 +629,6 @@ const fi: Record<I18nKey, string> = {
   'toast.moved_tracks': 'Siirrettiin {{count}} kappaletta',
   'toast.preparing': 'Valmistellaan: {{name}}',
   'toast.file_save_error': 'Tiedoston tallennusvirhe: {{name}}',
-  'toast.preparing_next': 'Valmistellaan seuraavaa kappaletta… ({{name}})',
   'toast.host_ended_connection': 'Isäntä päätti yhteyden',
   'toast.host_background_blocked':
     'Isäntälaite on taustalla\nVoit hallita toistoa, kun isäntä palaa sovellukseen',
@@ -716,14 +715,9 @@ const fi: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Esittelykappale on valmis',
   'transfer.demo_load_fail': 'Esittelyn lataaminen epäonnistui',
   'transfer.demo_loading_short': 'Ladataan esittelykappaletta…',
-  'transfer.file_requesting': 'Pyydetään tiedostoa…',
-  'transfer.file_sending': 'Lähetetään tiedostoa…',
   'transfer.file_wait': 'Odotetaan tiedostoa…\nOdota hetki',
   // Remote file sharing (R2-backed transfer)
-  'share.remote.uploading': 'Lähetetään tiedostoa…',
   'share.remote.upload_ready': 'Etäjako on valmis',
-  'share.remote.waiting': 'Odotetaan etätiedostoa…',
-  'share.remote.downloading': 'Ladataan etätiedostoa…',
   'share.remote.upload_failed': 'Tiedoston etäjako epäonnistui: {{msg}}',
   'share.remote.retry_message':
     'Etäosallistujat eivät kuule tätä kappaletta. Yritetäänkö uudelleen?',
@@ -737,12 +731,10 @@ const fi: Record<I18nKey, string> = {
   'share.remote.expired': 'Etätiedoston linkki on vanhentunut\nLiity huoneeseen uudelleen',
   'share.remote.unavailable': 'Etäjako epäonnistui\nYritä hetken kuluttua uudelleen',
   'transfer.preload_fail': 'Esiladattu toisto epäonnistui, ladataan uudelleen',
-  'transfer.download_finishing': 'Viimeistellään latausta…',
-  'transfer.preparing_next': 'Valmistellaan seuraavaa kappaletta…',
   'transfer.preparation_delayed': 'Valmistelu viivästyy…\nPyydetään isäntää palauttamaan siirto',
-  'transfer.receiving': 'Vastaanotetaan…',
-  'transfer.check_conn_type': 'Tarkistetaan yhteystyyppiä…',
-  'transfer.preparing_name': 'Valmistellaan: {{name}}',
+  'transfer.waiting': 'Odotetaan kappaletta…',
+  'transfer.receiving': 'Vastaanotetaan kappaletta…',
+  'transfer.sending': 'Lähetetään kappaletta…',
   'transfer.recovery_failed': 'Tiedoston palautus epäonnistui\nLiity huoneeseen uudelleen',
   'transfer.source_unreadable': 'Osallistujille lähetettävää tiedostoa ei voi lukea',
 

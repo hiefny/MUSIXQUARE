@@ -483,13 +483,8 @@ const de: Record<I18nKey, string> = {
   'transfer.demo_loaded': 'Demo-Titel bereit',
   'transfer.demo_load_fail': 'Demo konnte nicht geladen werden',
   'transfer.demo_loading_short': 'Demo-Titel wird geladen...',
-  'transfer.file_requesting': 'Datei wird angefordert...',
-  'transfer.file_sending': 'Datei wird gesendet…',
   'transfer.file_wait': 'Warten auf Datei...\nBitte kurz warten',
-  'share.remote.uploading': 'Datei wird hochgeladen...',
   'share.remote.upload_ready': 'Netzwerkübergreifende Freigabe bereit',
-  'share.remote.waiting': 'Warten auf die freigegebene Datei...',
-  'share.remote.downloading': 'Freigegebene Datei wird heruntergeladen...',
   'share.remote.upload_failed': 'Netzwerkübergreifende Dateifreigabe fehlgeschlagen: {{msg}}',
   'share.remote.retry_message':
     'Teilnehmer aus anderen Netzwerken können diesen Titel nicht hören. Erneut versuchen?',
@@ -506,13 +501,11 @@ const de: Record<I18nKey, string> = {
   'share.remote.unavailable':
     'Netzwerkübergreifende Freigabe fehlgeschlagen\nBitte gleich erneut versuchen',
   'transfer.preload_fail': 'Vorgeladene Wiedergabe fehlgeschlagen, wird neu geladen...',
-  'transfer.download_finishing': 'Download wird abgeschlossen...',
-  'transfer.preparing_next': 'Nächster Titel wird vorbereitet...',
   'transfer.preparation_delayed':
     'Die Vorbereitung dauert länger...\nWiederherstellung beim Host wird angefordert',
-  'transfer.receiving': 'Empfangen...',
-  'transfer.check_conn_type': 'Verbindungstyp wird geprüft...',
-  'transfer.preparing_name': 'Vorbereitung: {{name}}',
+  'transfer.waiting': 'Warten auf den Titel...',
+  'transfer.receiving': 'Titel wird empfangen...',
+  'transfer.sending': 'Titel wird gesendet...',
   'transfer.recovery_failed':
     'Dateiwiederherstellung fehlgeschlagen\nBitte tritt dem Raum erneut bei',
   'transfer.source_unreadable': 'Die Datei für die Teilnehmer kann nicht gelesen werden',
@@ -579,7 +572,6 @@ const de: Record<I18nKey, string> = {
   'toast.moved_tracks': '{{count}} Titel verschoben',
   'toast.preparing': 'Wird vorbereitet: {{name}}',
   'toast.file_save_error': 'Fehler beim Speichern der Datei: {{name}}',
-  'toast.preparing_next': 'Nächster Titel wird vorbereitet... ({{name}})',
   'toast.host_ended_connection': 'Der Host hat die Verbindung beendet',
   'toast.host_background_blocked':
     'Das Host-Gerät ist im Hintergrund\nDu kannst wieder steuern, sobald der Host die App öffnet',

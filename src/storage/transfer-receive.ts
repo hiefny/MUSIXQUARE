@@ -75,9 +75,8 @@ import {
   recordGuestFileDelivery,
 } from '../share/file-delivery-policy.ts';
 import { announceSystemMessageLocally } from '../chat/protocol.ts';
-import { endPreloadReceiveLoader, recordMainReceiveProgress } from './preload-watchdog.ts';
+import { recordMainReceiveProgress } from './preload-watchdog.ts';
 import { captureGuestFilePause, restoreGuestFilePause } from '../player/guest-file-pause.ts';
-import { getFileDisplayName } from '../player/track-display.ts';
 
 // ─── Receive-side Module State ───────────────────────────────────────
 
@@ -954,7 +953,7 @@ export async function handleFilePrepare(
     if (connType === 'unknown') {
       projectFilePrepareBeforeRouteCheck(data, queueItemId);
       log.info('[Transfer] connectionType unknown. Waiting for ICE detection...');
-      showLoader(true, t('transfer.check_conn_type'));
+      showLoader(true, t('transfer.waiting'));
       const resolved = await waitForGuestConnectionType(3000);
       if (!isFilePrepareOwnerCurrent(ownerSnapshot, queueItemId, incomingSid, conn)) {
         log.debug('[file-prepare] Connection classification completed for a superseded owner');
@@ -1014,8 +1013,6 @@ export async function handleFilePrepare(
   if (getState('playback.lifecycle') === PLAYBACK_STATE.AWAITING_PRELOAD) {
     log.debug('[file-prepare] AWAITING_PRELOAD → will be superseded below');
   }
-  // The selected track has its own text from here on.
-  endPreloadReceiveLoader();
   setState('recovery.retryCount', 0);
 
   const prevLocalSid = getState('transfer.localSessionId');
@@ -1150,11 +1147,11 @@ export async function handleFilePrepare(
       // Preserve the active receive so a following START can retain its exact
       // RAM prefix. START still performs its own full metadata/owner checks.
       setPlaybackTransferState(TRANSFER_STATE.RECEIVING);
+      // Its first pieces are here, so the header goes on with their percentage.
+      bus.emit('storage:transfer-progress', lastTransferProgressPercent, Number(meta?.total));
+    } else {
+      showLoader(true, t('transfer.waiting'));
     }
-    showLoader(
-      true,
-      t('transfer.preparing_name', { name: getFileDisplayName(data.name as string) }),
-    );
   } else {
     // Lifecycle: fresh download — no preload match, no
     // resume. Transition to DOWNLOADING with fresh source.
@@ -1191,10 +1188,7 @@ export async function handleFilePrepare(
       }
     }
 
-    showLoader(
-      true,
-      t('transfer.preparing_name', { name: getFileDisplayName(data.name as string) }),
-    );
+    showLoader(true, t('transfer.waiting'));
   }
   restorePendingFileIntent(pendingFileIntent, data, 'file-prepare reset');
 

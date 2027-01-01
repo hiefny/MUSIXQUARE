@@ -2268,6 +2268,7 @@ describe('native decoder deadline policy', () => {
     expect(vi.mocked(shareRemoteFileIfNeeded)).toHaveBeenCalledWith(file, 7, undefined, {
       queueItemId: item.queueItemId,
     });
+    expect(mocks.showToast).toHaveBeenCalledWith('Sending track...', { givesWay: true });
   });
 
   it('does not abandon a healthy native decode at the former 10-second deadline', async () => {

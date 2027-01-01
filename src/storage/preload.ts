@@ -15,7 +15,6 @@ import {
   CHUNK_SIZE,
   DELAY,
   GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS,
-  TRANSFER_STATE,
   PLAYBACK_STATE,
   PRELOAD_RECEIVE_DEADLINE_MS,
 } from '../core/constants.ts';
@@ -91,12 +90,7 @@ import {
   hasTransferCapacity,
   waitForTransferCapacity,
 } from './transfer-backpressure.ts';
-import {
-  armPreloadAdmissionWatchdog,
-  endPreloadReceiveLoader,
-  PRELOAD_RECEIVE_LOADER_ID,
-} from './preload-watchdog.ts';
-import { getFileDisplayName } from '../player/track-display.ts';
+import { armPreloadAdmissionWatchdog } from './preload-watchdog.ts';
 
 /**
  * One-switch rollback for the persistent-room R2 prefetch policy. Keep this
@@ -105,27 +99,21 @@ import { getFileDisplayName } from '../player/track-display.ts';
  */
 const PRO_ROOM_FILE_PRELOAD_ENABLED = true;
 
-function canShowBackgroundPreload(): boolean {
-  const state = getState('transfer.state');
-  return (
-    getState('playback.lifecycle') !== PLAYBACK_STATE.AWAITING_PRELOAD &&
-    (state === TRANSFER_STATE.READY || state === TRANSFER_STATE.IDLE || !state)
-  );
-}
-
-function showPreloadProgress(pct: number, awaited: boolean): void {
-  const id = awaited ? undefined : PRELOAD_RECEIVE_LOADER_ID;
-  showLoader(true, t(awaited ? 'transfer.download_finishing' : 'transfer.preparing_next'), id, {
-    transferPercent: pct,
-  });
+/**
+ * The header speaks of a preload only once its track is selected. Until then
+ * nobody waits for it, and its playlist row shows that it is on its way
+ * (arrivingNextTrackId).
+ */
+function showAwaitedPreloadProgress(pct: number): void {
+  showLoader(true, t('transfer.receiving'), undefined, { transferPercent: pct });
 }
 
 // ─── Reorder Buffer ──────────────────────────────────────────────────
 // sessionId → Map(chunkIndex → Uint8Array), only for an admitted session.
 const preloadReorderBuffer = new Map<number, Map<number, Uint8Array>>();
 let latestPreloadSessionId = 0;
-let lastPreloadUiSessionId = 0;
-let lastPreloadUiPercent = -1;
+let shownAwaitedSessionId = 0;
+let shownAwaitedPercent = -1;
 
 /**
  * A track selected with PLAY_PRELOADED before its PRELOAD_START arrived. The
@@ -864,12 +852,11 @@ function cancelPreloadLanes(isKept: (lane: PreloadTuple) => boolean): void {
 export function resetPreloadReceiveAuthority(): void {
   _preloadGeneration++;
   clearManagedTimer('preloadScheduleTimer');
-  endPreloadReceiveLoader();
   _awaitedPreloadIdentity = null;
   _missingPreloadTarget = null;
   latestPreloadSessionId = 0;
-  lastPreloadUiSessionId = 0;
-  lastPreloadUiPercent = -1;
+  shownAwaitedSessionId = 0;
+  shownAwaitedPercent = -1;
 
   const sessionIds = new Set<number>([
     ...preloadReorderBuffer.keys(),
@@ -1920,7 +1907,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     // would let PLAY_PRELOADED activate stale bytes for this queue occurrence.
     clearPreloadCacheState();
     _awaitedPreloadIdentity = null;
-    showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
     showToast(t('pro.track_load_failed'));
     return;
   }
@@ -1934,15 +1920,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     isMissingPreloadTargetCurrent(_missingPreloadTarget)
       ? _missingPreloadTarget
       : null;
-
-  // A new background holder must not cover a selected track's finishing loader.
-  if (!missingTarget && canShowBackgroundPreload()) {
-    showLoader(
-      true,
-      t('toast.preparing_next', { name: getFileDisplayName(data.name as string) }),
-      PRELOAD_RECEIVE_LOADER_ID,
-    );
-  }
 
   // Initialize session state
   const initSessionState = new Map(getState('preload.sessionState'));
@@ -1991,17 +1968,6 @@ function handlePreloadStart(data: Record<string, unknown>, conn?: DataConnection
     abandonStalledPreloadSession(sid, 'admission watchdog'),
   );
 
-  // Watchdog: unconditionally clear preload loader after 30s
-  clearManagedTimer('preloadUiWatchdog');
-  setManagedTimer(
-    'preloadUiWatchdog',
-    () => {
-      log.warn('[Preload] Watchdog: forcing preload loader reset after 30s');
-      showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
-    },
-    PRELOAD_RECEIVE_DEADLINE_MS.loaderAfterStart,
-  );
-
   if (missingTarget) awaitMissingPreload(missingTarget, incomingIdentity);
 }
 
@@ -2016,7 +1982,7 @@ function awaitMissingPreload(target: MissingPreloadTarget, identity: PreloadIden
     queueItemId: identity.queueItemId,
     name: target.name,
   });
-  showPreloadProgress(0, true);
+  showAwaitedPreloadProgress(0);
   // Arms the stall watchdog that asks for the file if this preload stops.
   bus.emit('storage:use-preloaded', identity.queueItemId, target.name, identity.sessionId);
 }
@@ -2080,33 +2046,15 @@ function drainPreloadReorderBuffer(sessionId: number): void {
   }
 
   // The selected tuple updates the foreground holder acquired on promotion.
-  // Speculative progress stays behind it, including another SID for the same track.
-  // The late pieces of a preload that another selection dropped show nothing.
+  // Every other preload is silent, including another SID for the same track.
   const identity = { sessionId, queueItemId: updatedSession.queueItemId };
-  const awaited = isExactAwaitedPreload(identity);
-  if (
-    updatedSession.total > 0 &&
-    (awaited || (isCurrentPreloadSnapshot(identity) && canShowBackgroundPreload()))
-  ) {
+  if (updatedSession.total > 0 && isExactAwaitedPreload(identity)) {
     const pct = Math.round((updatedSession.progress / updatedSession.total) * 100);
-    if (lastPreloadUiSessionId !== sessionId || lastPreloadUiPercent !== pct) {
-      lastPreloadUiSessionId = sessionId;
-      lastPreloadUiPercent = pct;
-      showPreloadProgress(pct, awaited);
+    if (shownAwaitedSessionId !== sessionId || shownAwaitedPercent !== pct) {
+      shownAwaitedSessionId = sessionId;
+      shownAwaitedPercent = pct;
+      showAwaitedPreloadProgress(pct);
     }
-  }
-
-  // Tick watchdog on progress
-  const preloadMeta = getState('preload.activeTarget');
-  if (preloadMeta && (preloadMeta.total as number) > 0) {
-    clearManagedTimer('preloadUiWatchdog');
-    setManagedTimer(
-      'preloadUiWatchdog',
-      () => {
-        showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
-      },
-      PRELOAD_RECEIVE_DEADLINE_MS.loaderAfterProgress,
-    );
   }
 
   // Finalize if all chunks received (in-chunk finalization)
@@ -2297,12 +2245,6 @@ function handlePreloadAbort(data: Record<string, unknown>, conn?: DataConnection
       sessionId: validateSessionId(sid),
     });
   }
-
-  // Hide the preparing-next loader if it was showing for THIS preload.
-  const preloadMeta = getState('preload.activeTarget');
-  if (preloadMeta?.queueItemId === queueItemId && (preloadMeta.sessionId as number) === sid) {
-    showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
-  }
 }
 
 function handlePreloadAck(data: Record<string, unknown>, conn: DataConnection): void {
@@ -2408,9 +2350,8 @@ function handlePlayPreloaded(data: Record<string, unknown>, conn?: DataConnectio
     transition({ type: 'PLAY_PRELOADED', variant: 'blob-waiting', queueItemId, name });
     setPendingRecoveryTarget({ queueItemId, indexHint, name });
     const session = sessionState.get(downloadingIdentity.sessionId)!;
-    showPreloadProgress(
+    showAwaitedPreloadProgress(
       session.total > 0 ? Math.round((session.progress / session.total) * 100) : 0,
-      true,
     );
     bus.emit('storage:use-preloaded', queueItemId, name, downloadingIdentity.sessionId);
 
@@ -2492,7 +2433,7 @@ function waitForRemotePlayPreloaded(queueItemId: string, name: string): void {
 
 async function requestMissingPreloadOnceRouted(target: MissingPreloadTarget): Promise<void> {
   const loaderId = `preload-route-check-${target.queueItemId}`;
-  showLoader(true, t('transfer.check_conn_type'), loaderId);
+  showLoader(true, t('transfer.waiting'), loaderId);
   const awaited = await waitForGuestConnectionType(GUEST_FILE_ROUTE_WAIT_TIMEOUT_MS);
   showLoader(false, undefined, loaderId);
   if (!isMissingPreloadTargetCurrent(target)) return;
@@ -2508,7 +2449,7 @@ async function requestMissingPreloadOnceRouted(target: MissingPreloadTarget): Pr
 
 function requestMissingPreload(target: MissingPreloadTarget): void {
   const { hostConn, queueItemId, name } = target;
-  showLoader(true, t('transfer.file_requesting'));
+  showLoader(true, t('transfer.waiting'));
   // Short jitter to avoid thundering herd, but not too long to cause stale track
   const jitter = Math.random() * 300 + 50;
   setManagedTimer(
@@ -2716,9 +2657,6 @@ export function initPreload(): void {
             }
           }
         }
-
-        // Hide preload loader (background preload complete)
-        if (ownsPreloadSnapshot) showLoader(false, undefined, PRELOAD_RECEIVE_LOADER_ID);
 
         // If guest was waiting for this preloaded file, trigger playback.
         // Lifecycle is authoritative for the wait gate; pendingRecoveryTarget

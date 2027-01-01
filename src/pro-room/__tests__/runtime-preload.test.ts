@@ -7,6 +7,7 @@ import { getState, setState } from '../../core/state.ts';
 import { t } from '../../i18n/index.ts';
 import { setPlaybackTrackMeta } from '../../player/ownership.ts';
 import type { QueueItemId } from '../../types/index.ts';
+import { arrivingNextTrackId } from '../../storage/arriving-next-track.ts';
 import { schedulePreload } from '../../storage/preload.ts';
 import { ProRoomApiClient, ProRoomApiError, type ProRoomSignalingAccess } from '../api.ts';
 import {
@@ -34,6 +35,7 @@ import { joinProRoom } from '../runtime.ts';
 import { acceptProRoomFrameWithoutSpread as acceptProRoomRealtimeFrameForTests } from './__helpers__/pro-invalidation-spread.ts';
 import { proHeartbeat } from './__helpers__/pro-heartbeat.ts';
 import { proSnapshot, recountProPlaylist } from './__helpers__/pro-snapshot.ts';
+import * as toast from '../../ui/toast.ts';
 
 const ROOM_CODE = '000001';
 const PARTICIPANT_ID = 'participant_00001';
@@ -210,9 +212,15 @@ describe('PRO room runtime preload adoption', { concurrent: false }, () => {
   });
 
   it('reuses a completed cache hit even when resolveFile runs before queue selection', async () => {
+    const header = vi.spyOn(toast, 'showLoader');
+    restoreSpies.push(header);
     const preload = preloadProRoomPlaylistFile(CACHE_QUEUE_ITEM_ID);
     expect(preload).not.toBeNull();
+    expect(getState('preload.downloadingQueueItemId')).toBe(CACHE_QUEUE_ITEM_ID);
     await expect(preload).resolves.toBe(CACHE_FILE);
+    await vi.waitFor(() => expect(getState('preload.downloadingQueueItemId')).toBeNull());
+    // Nobody waits for the next track, so the header says nothing about it.
+    expect(header).not.toHaveBeenCalled();
     expect(getState('playlist.currentQueueItemId')).toBeNull();
     expect(
       getState('playlist.items').find((item) => item.queueItemId === CACHE_QUEUE_ITEM_ID)?.file,
@@ -316,6 +324,8 @@ describe('PRO room runtime preload adoption', { concurrent: false }, () => {
       schedulePreload(0);
       await vi.advanceTimersByTimeAsync(10_000);
       expect(nextTrackDownloads()).toHaveLength(1);
+      // Nothing comes while the network is away, so the row shows its note.
+      expect(arrivingNextTrackId()).toBeNull();
       for (const downloads of [2, 3]) {
         window.dispatchEvent(new Event('online'));
         await vi.advanceTimersByTimeAsync(10_000);
@@ -339,11 +349,13 @@ describe('PRO room runtime preload adoption', { concurrent: false }, () => {
       window.dispatchEvent(new Event('online'));
       await vi.advanceTimersByTimeAsync(1_000);
       expect(nextTrackDownloads()).toHaveLength(1);
+      expect(arrivingNextTrackId()).toBe(PROMOTE_QUEUE_ITEM_ID);
 
       giveUp(offline());
       await vi.advanceTimersByTimeAsync(1_000);
       expect(nextTrackDownloads()).toHaveLength(2);
       expect(getState('preload.nextQueueItemId')).toBe(PROMOTE_QUEUE_ITEM_ID);
+      expect(arrivingNextTrackId()).toBeNull();
     });
   });
 
@@ -400,7 +412,9 @@ describe('PRO room runtime preload adoption', { concurrent: false }, () => {
     });
 
     const preload = preloadProRoomPlaylistFile(PROMOTE_QUEUE_ITEM_ID);
+    expect(getState('preload.downloadingQueueItemId')).toBe(PROMOTE_QUEUE_ITEM_ID);
     const foreground = resolveProRoomPlaylistFile(PROMOTE_QUEUE_ITEM_ID);
+    expect(getState('preload.downloadingQueueItemId')).toBeNull();
 
     expect(preload).not.toBeNull();
     expect(foreground).toBe(preload);

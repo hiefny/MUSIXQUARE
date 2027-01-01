@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
+import { COPYRIGHT_YEAR } from '../copyright-year.ts';
 
 const STATUS_LINK = '<a href="/status">Status</a>';
 const DOCUMENT_FOOTER = 'footer.policy-footer nav[aria-label="Footer"]';
@@ -76,7 +77,7 @@ describe('the Status link in public footers', () => {
       await withDocument(file, (document) => {
         const mail = document.querySelector('footer a[href^="mailto:"]');
         expect(mail?.parentElement?.textContent?.replace(/\s+/gu, ' ').trim(), file).toBe(
-          '© 2027 MUSIXQUARE · contact@musixquare.com',
+          `© ${COPYRIGHT_YEAR} MUSIXQUARE · contact@musixquare.com`,
         );
       });
     }

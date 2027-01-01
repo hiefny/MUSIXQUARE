@@ -6,6 +6,7 @@ import {
   BOOT_PREFLIGHT_SCRIPT_ATTRIBUTE,
   BOOT_PREFLIGHT_SCRIPT_SHA256,
 } from '../src/core/boot-preflight.ts';
+import { fillCopyrightYear } from '../src/core/copyright-year.ts';
 import { APP_DICTIONARIES, type TranslationDictionary } from '../src/i18n/catalogs.ts';
 import { restFontSheetInHead } from '../src/i18n/public-font-contract.ts';
 import { PUBLIC_FONT_SHEET_URLS } from '../src/i18n/public-font-urls.ts';
@@ -43,7 +44,7 @@ export function applyAppDictionary(document: Document, code: LanguageCode): void
 
   for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-html]')) {
     const key = element.getAttribute('data-i18n-html');
-    if (key) element.innerHTML = requireTranslation(dictionary, key);
+    if (key) element.innerHTML = fillCopyrightYear(requireTranslation(dictionary, key));
   }
 
   for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {

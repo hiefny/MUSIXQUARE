@@ -37,6 +37,7 @@ import {
   SERVICE_CONTROL_STATUS_VERSION_HEADER,
 } from '../../../cloudflare/service-maintenance.ts';
 import { LANGUAGE_OPTIONS } from '../../i18n/locales.ts';
+import { COPYRIGHT_YEAR } from '../copyright-year.ts';
 import {
   inlineStyles,
   publicFontCssProblems,
@@ -2478,6 +2479,15 @@ describe('Blog articles from the feed', () => {
 
     expect((await read(env, '/blog/dated')).html).toContain(
       `<time class="${className}" datetime="2026-06-18T12:00:00.000Z">Jun 18, 2026</time>`,
+    );
+  });
+
+  it('signs a standalone article with the copyright year', async () => {
+    const env = createBlogEnv(feed(feedItem('signed')), false);
+
+    const article = new JSDOM((await read(env, '/blog/signed')).html).window.document;
+    expect(article.querySelector('footer')?.textContent?.replace(/\s+/gu, ' ')).toContain(
+      `© ${COPYRIGHT_YEAR} MUSIXQUARE · contact@musixquare.com`,
     );
   });
 

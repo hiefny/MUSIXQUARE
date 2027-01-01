@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
+import { fillCopyrightYear } from '../../core/copyright-year.ts';
 import { APP_DICTIONARIES, type TranslationDictionary } from '../catalogs.ts';
 
 // Owner decision 2026-10-29: the help tab names the four roles with the same
@@ -115,7 +116,7 @@ describe('the owner’s texts in the help tab', () => {
   it('stay within the length they were fitted to', () => {
     const lengths = Object.entries(APP_DICTIONARIES).map(([language, dictionary]) => {
       const texts = (Object.keys(HELP_TEXT_SHAPE) as HelpTextKey[]).map((key) =>
-        dictionary[key].replace(/<[^>]+>/gu, ''),
+        fillCopyrightYear(dictionary[key]).replace(/<[^>]+>/gu, ''),
       );
       return [language, [...texts.join('')].length] as const;
     });
@@ -169,7 +170,7 @@ describe('help tab role names', () => {
     expect(blocks.length).toBeGreaterThanOrEqual(14);
     for (const block of blocks) {
       const key = block.getAttribute('data-i18n-html') ?? '';
-      const english = (APP_DICTIONARIES.en as TranslationDictionary)[key] ?? '';
+      const english = fillCopyrightYear((APP_DICTIONARIES.en as TranslationDictionary)[key] ?? '');
       const expected = new JSDOM(`<body>${english}</body>`).window.document.body.innerHTML;
       expect(block.innerHTML, key).toBe(expected);
     }

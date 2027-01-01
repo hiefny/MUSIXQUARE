@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 
+import { fillCopyrightYear } from '../../core/copyright-year.ts';
 import en from '../en.ts';
 
 const normalizeText = (value: string): string => value.trim().replace(/\s+/g, ' ');
@@ -26,7 +27,7 @@ describe('initial app-shell translation fallbacks', () => {
       const key = element.dataset.i18nHtml as keyof typeof en;
       const fallback = normalizeHtml(element.innerHTML);
       if (!fallback) continue;
-      expect(fallback, key).toBe(normalizeHtml(en[key]));
+      expect(fallback, key).toBe(normalizeHtml(fillCopyrightYear(en[key])));
     }
 
     const attributeBindings = [

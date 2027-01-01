@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { BOOT_PREFLIGHT_SCRIPT_SHA256 } from '../../core/boot-preflight.ts';
+import { COPYRIGHT_YEAR } from '../../core/copyright-year.ts';
 import {
   CLASSIC_RUNTIME_ASSETS,
   compileClassicRuntimeAsset,
@@ -199,6 +200,14 @@ describe('localized static HTML materialization', () => {
         expect(document.querySelector('link[hreflang="x-default"]')).not.toBeNull();
         expect(document.querySelectorAll('meta[property="og:locale:alternate"]').length).toBe(
           LANGUAGE_OPTIONS.length - 1,
+        );
+      }
+
+      const legal = appDocument.querySelectorAll('[data-i18n-html="legal.content_html"]');
+      expect(legal, `${option.code} legal texts`).toHaveLength(2);
+      for (const text of legal) {
+        expect(text.textContent, `${option.code} copyright line`).toContain(
+          `© ${COPYRIGHT_YEAR} MUSIXQUARE`,
         );
       }
 

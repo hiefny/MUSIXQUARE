@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { COPYRIGHT_YEAR } from '../../core/copyright-year.ts';
 import type { I18nKey } from '../index.ts';
 
 // i18n/index.ts reads localStorage and navigator.languages at module scope.
@@ -124,6 +125,23 @@ describe('i18n functions', () => {
     await setLanguageMode('en');
     expect(aboutLink()?.getAttribute('href')).toBe('/en/about');
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('writes the copyright year into the legal text of the displayed language', async () => {
+    localStorage.setItem('musixquare-lang', 'en');
+    document.body.innerHTML = '<div data-i18n-html="legal.content_html"></div>';
+    const { initI18n, setLanguageMode } = await import('../index.ts');
+    await initI18n();
+    const legal = (): string => document.querySelector('[data-i18n-html]')?.textContent ?? '';
+
+    // Dutch writes the sign as an entity, and Arabic reads from the right.
+    for (const language of ['en', 'ko', 'nl', 'ar'] as const) {
+      await setLanguageMode(language);
+      await vi.dynamicImportSettled();
+      expect(document.documentElement.lang, language).toBe(language);
+      expect(legal(), language).toContain(`© ${COPYRIGHT_YEAR} MUSIXQUARE`);
+      expect(legal(), language).not.toContain('{{');
+    }
   });
 
   describe('t()', () => {

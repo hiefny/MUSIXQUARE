@@ -7,6 +7,7 @@
 
 import { log } from '../core/log.ts';
 import { bus } from '../core/events.ts';
+import { fillCopyrightYear } from '../core/copyright-year.ts';
 import en from './en.ts';
 import { EN_PLURAL_MESSAGES } from './plural-en.ts';
 import {
@@ -406,7 +407,7 @@ function _translateElement(el: Element): void {
   // innerHTML (help blocks) — use tHtml for safe interpolation
   const htmlKey = el.getAttribute('data-i18n-html');
   if (htmlKey) {
-    el.innerHTML = tHtml(htmlKey as I18nKey);
+    el.innerHTML = fillCopyrightYear(tHtml(htmlKey as I18nKey));
     const aboutPath = localizedAboutEntryPath(getDisplayedLanguage());
     el.querySelectorAll<HTMLAnchorElement>('a[href="/about"]').forEach((link) => {
       link.setAttribute('href', aboutPath);

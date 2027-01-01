@@ -150,6 +150,7 @@ import {
   PUBLIC_HAN_ORDER_SCRIPT_URL,
 } from '../src/i18n/public-font-urls.ts';
 import { BOOT_PREFLIGHT_SCRIPT_SHA256 } from '../src/core/boot-preflight.ts';
+import { COPYRIGHT_YEAR } from '../src/core/copyright-year.ts';
 import { decodeHtmlEntityText } from '../src/core/html-entity-text.ts';
 import {
   abortProRoomOwnershipTransferEntitlement,
@@ -15964,7 +15965,7 @@ function renderSoroArticleHtml(
 </main>
 <footer>
   <span>
-    © 2027 MUSIXQUARE
+    © ${COPYRIGHT_YEAR} MUSIXQUARE
     <span aria-hidden="true">·</span>
     <a href="mailto:contact@musixquare.com">contact@musixquare.com</a>
   </span>

@@ -4,7 +4,11 @@ import { LANGUAGE_OPTIONS } from '../locales.ts';
 
 /** Node carries the complete language data that Chrome and Edge on a computer leave out. */
 const complete = (locale: string) =>
-  new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
+  new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+    numberingSystem: 'latn',
+  });
 
 describe('the number of opened rooms on the About page', () => {
   afterEach(() => {
@@ -16,6 +20,13 @@ describe('the number of opened rooms on the About page', () => {
     ['en', 15_745, '15.7K'],
     ['ko', 15_745, '1.6만'],
     ['hi', 15_745, '15.7\u00a0हज़ार'],
+    // These three have digits of their own, which the texts do not use.
+    ['fa-IR', 9_876, '9,876'],
+    ['fa-IR', 15_745, '15.7\u00a0هزار'],
+    ['bn-BD', 9_876, '9,876'],
+    ['bn-BD', 15_745, '15.7\u00a0হা'],
+    ['mr-IN', 9_876, '9,876'],
+    ['mr-IN', 15_745, '15.7\u00a0ह'],
     ['pa-IN', 9_999, '9,999'],
     ['pa-IN', 10_000, '10\u00a0ਹਜ਼ਾਰ'],
     ['pa-IN', 15_745, '15.7\u00a0ਹਜ਼ਾਰ'],

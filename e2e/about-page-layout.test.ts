@@ -199,15 +199,28 @@ test('keeps attached room counters with the number and preserves translated spac
     ['en', ' rooms', false],
     ['pl', '.', false],
     ['pa', ' ਰੂਮ', false],
+    ['ar', '.', false],
+    ['fa', '.', false],
+    ['ur', '۔', false],
   ] as const) {
     await page.goto(`/${lang}/about`);
     const number = page.locator('[data-room-count] strong');
     await expect(number).toBeVisible();
     // Chrome on a computer has no Punjabi word for a thousand and would write "15K".
     if (lang === 'pa') await expect(number).toHaveText('15 ਹਜ਼ਾਰ');
+    // Left alone, a browser writes this with the digits of Bengali.
+    if (lang === 'bn') await expect(number).toHaveText('15 হা');
     const metrics = await number.evaluate((value) => {
       const style = getComputedStyle(value);
+      const text = value.firstChild!;
+      const left = (index: number) => {
+        const range = document.createRange();
+        range.setStart(text, index);
+        range.setEnd(text, index + 1);
+        return range.getBoundingClientRect().left;
+      };
       return {
+        numberFirst: left(0) < left(text.textContent!.length - 1) ? 'left' : 'right',
         after: value.nextSibling?.textContent,
         marginEm: Number.parseFloat(style.marginInlineEnd) / Number.parseFloat(style.fontSize),
         whiteSpace: getComputedStyle(value.parentElement!).whiteSpace,
@@ -216,6 +229,9 @@ test('keeps attached room counters with the number and preserves translated spac
     expect(metrics.after?.startsWith(suffix), lang).toBe(true);
     expect(metrics.marginEm, lang).toBeCloseTo(attached ? 0.08 : 0, 2);
     if (attached) expect(metrics.whiteSpace, lang).toBe('nowrap');
+    // "15 ألف" is read from the right, the number before its word.
+    const fromRight = lang === 'ar' || lang === 'fa' || lang === 'ur';
+    expect(metrics.numberFirst, lang).toBe(fromRight ? 'right' : 'left');
   }
 });
 

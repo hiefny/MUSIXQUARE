@@ -1949,9 +1949,10 @@ describe('optional account UI', () => {
   });
 
   it.each([
-    ['de-DE', '12.345', '9.876'],
+    ['de-DE', '1.234.567', '9.876'],
     // The rest of the app writes 1, 2, 3 in Persian too.
-    ['fa', '12,345', '9,876'],
+    ['fa', '1,234,567', '9,876'],
+    ['pa-IN', '12,34,567', '9,876'],
   ])(
     'loads and formats account statistics in %s only when a completed account opens the dialog',
     async (documentLanguage, sessions, tracks) => {
@@ -1994,7 +1995,7 @@ describe('optional account UI', () => {
       resolveStats!(
         jsonResponse({
           stats: {
-            sessionCount: 12_345,
+            sessionCount: 1_234_567,
             listeningSeconds: 3_661,
             trackCount: 9_876,
           },

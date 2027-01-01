@@ -95,7 +95,8 @@ describe('self-hosted locale font assets', () => {
       /\.track-artist\s*\{[^}]*unicode-bidi:\s*plaintext;[^}]*text-align:\s*right;/su,
     );
     expect(rtlCss).toMatch(/:where\([^)]*\.play-btn-group[^)]*\)\s*\{[^}]*direction:\s*ltr;/su);
-    expect(editorialRtlCss).toMatch(/\.lp-room-count strong[^}]*direction:\s*ltr;/su);
+    // "15.7 ألف" is a number and a word, and reads from the right like the text.
+    expect(editorialRtlCss).not.toContain('.lp-room-count');
     expect(editorialRtlCss).toMatch(/\.lp-sync__label\s*\{[^}]*direction:\s*rtl;/su);
     expect(staticLanguageCss).toMatch(/\.static-lang-menu\s*\{[^}]*inset-inline-end:\s*0;/su);
   });

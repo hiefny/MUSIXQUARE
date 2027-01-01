@@ -107,6 +107,31 @@ for (const height of [280, 220]) {
   });
 }
 
+// Chrome and Edge on a computer come without Punjabi, and so does this Chromium.
+test('the account window groups its numbers the Punjabi way without help from the browser', async ({
+  page,
+}) => {
+  await localAccount(page, false);
+  await page.context().route('**/api/auth/stats', (route) =>
+    route.fulfill({
+      json: {
+        stats: { sessionCount: 1_234_567, listeningSeconds: 360_003_660, trackCount: 99_999 },
+      },
+    }),
+  );
+  await page.addInitScript(() => localStorage.setItem('musixquare-lang', 'pa'));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pa-IN');
+  await page.evaluate(() =>
+    (
+      window as unknown as { __MUSIXQUARE_BUS__: { emit(event: string): void } }
+    ).__MUSIXQUARE_BUS__.emit('account:open'),
+  );
+  await expect(page.locator('#account-stats-session-count')).toHaveText('12,34,567');
+  await expect(page.locator('#account-stats-listening-time')).toHaveText('1,00,001 ਘੰ. 1 ਮਿੰ.');
+  await expect(page.locator('#account-stats-track-count')).toHaveText('99,999');
+});
+
 // el, ml, ru and ta carry the tallest expiry copy; ko is the source wording
 // and en the fallback. 568x320 is a landscape phone, 390x844 a portrait one.
 for (const language of ['el', 'ml', 'ru', 'ta', 'ko', 'en'] as const) {

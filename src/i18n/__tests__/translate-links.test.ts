@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fillCopyrightYear } from '../../core/copyright-year.ts';
 import { APP_DICTIONARIES } from '../catalogs.ts';
 import { LANGUAGE_OPTIONS } from '../locales.ts';
 
@@ -37,7 +38,8 @@ describe('app translation contribution links', () => {
   it('keeps both initial legal fallbacks identical to the complete English legal copy', () => {
     const document = parse(appHtml);
     const fallbacks = document.querySelectorAll('[data-i18n-html="legal.content_html"]');
-    const expected = parse(APP_DICTIONARIES.en['legal.content_html']).body.innerHTML;
+    const english = fillCopyrightYear(APP_DICTIONARIES.en['legal.content_html']);
+    const expected = parse(english).body.innerHTML;
     expect(fallbacks).toHaveLength(2);
     for (const fallback of fallbacks) expect(fallback.innerHTML).toBe(expected);
   });

@@ -34,6 +34,7 @@ import {
   jsonRpcReplies,
   smokeOptions,
 } from '../../../scripts/smoke-mx-package.mts';
+import { COPYRIGHT_YEAR } from '../copyright-year.ts';
 
 const root = resolve('.');
 const manifest = readPackageManifest(root);
@@ -76,6 +77,7 @@ describe('control tool npm package', () => {
     expect(readFileSync(join(output, 'LICENSE'))).toEqual(readFileSync('LICENSE'));
     const source = readFileSync(join(output, 'bin/musixquare.mjs'), 'utf8');
     expect(source.startsWith('#!/usr/bin/env node\n')).toBe(true);
+    expect(source).toContain(`\n// Copyright (c) 2025-${COPYRIGHT_YEAR} MUSIXQUARE.\n`);
     expect(source).not.toContain('\r');
     expect(source).not.toContain('@playwright/test');
     expect(source).not.toContain('scripts/mx.mts mcp');

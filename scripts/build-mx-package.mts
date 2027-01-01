@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, type Metafile } from 'esbuild';
 
+import { COPYRIGHT_YEAR } from '../src/core/copyright-year.ts';
 import { PACKAGE_OUTPUT, readPackageManifest, type PackageManifest } from './lib/mx-package.mts';
 
 /**
@@ -122,7 +123,7 @@ async function bundle(root: string, program: string, version: string): Promise<s
       js: [
         '#!/usr/bin/env node',
         `// MUSIXQUARE control ${version}. License: AGPL-3.0-or-later, see LICENSE.`,
-        '// Copyright (c) 2025-2027 MUSIXQUARE.',
+        `// Copyright (c) 2025-${COPYRIGHT_YEAR} MUSIXQUARE.`,
         '// Source: https://github.com/hiefny/MUSIXQUARE',
       ].join('\n'),
     },

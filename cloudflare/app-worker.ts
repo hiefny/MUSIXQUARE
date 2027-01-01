@@ -150,6 +150,7 @@ import {
   PUBLIC_HAN_ORDER_SCRIPT_URL,
 } from '../src/i18n/public-font-urls.ts';
 import { BOOT_PREFLIGHT_SCRIPT_SHA256 } from '../src/core/boot-preflight.ts';
+import { COPYRIGHT_YEAR } from '../src/core/copyright-year.ts';
 import { decodeHtmlEntityText } from '../src/core/html-entity-text.ts';
 import {
   abortProRoomOwnershipTransferEntitlement,
@@ -423,7 +424,7 @@ const SORO_RSS_BACKUP_META_KEY = 'soro-rss-latest-good.meta.json';
 const SORO_HIDDEN_SLUGS_KEY = 'soro-hidden-slugs.json';
 const ADMIN_MAINTENANCE_PREVIEW_PATH = '/admin/maintenance-preview';
 const ADMIN_STATUS_NOTE_PATH = '/api/admin/status-note';
-const ADMIN_ASSET_VERSION = '9.0.897';
+const ADMIN_ASSET_VERSION = '9.0.898';
 const SORO_RSS_MAX_BYTES = 20 * 1024 * 1024;
 const SORO_RSS_FETCH_TIMEOUT_MS = 2500;
 const SORO_BACKGROUND_REFRESH_MIN_INTERVAL_MS = 5 * 60 * 1000;
@@ -15964,7 +15965,7 @@ function renderSoroArticleHtml(
 </main>
 <footer>
   <span>
-    © 2027 MUSIXQUARE
+    © ${COPYRIGHT_YEAR} MUSIXQUARE
     <span aria-hidden="true">·</span>
     <a href="mailto:contact@musixquare.com">contact@musixquare.com</a>
   </span>

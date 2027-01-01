@@ -218,6 +218,11 @@ which ones still say the old meaning.
   Spanish, Italian, Portuguese, Polish, …) and keep the unit symbol itself
   intact (`s`, `Hz`, `kHz`, `dB`, `ms`, `%`). Decided 2026-10-14; earlier
   wording asked to keep the whole token unchanged.
+- **Digits and thousands:** write numbers with the digits 0 to 9 in every
+  language, also in Persian, Bengali and Marathi, and separate thousands the way
+  your locale does. Where that is a space, make it a non-breaking one.
+  `locale-format.test.ts` checks both. Numbers, lengths of time and dates that
+  the app puts together itself come from `src/i18n/locale-format.ts`.
 
 ---
 

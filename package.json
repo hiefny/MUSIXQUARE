@@ -182,7 +182,7 @@
     "vitest": "^5.1.1",
     "wawoff2": "2.0.1",
     "wrangler": "4.168.0",
-    "ws": "^8.23.0"
+    "ws": "^8.23.4"
   },
   "dependencies": {
     "@wasm-audio-decoders/aac": "0.0.1",
